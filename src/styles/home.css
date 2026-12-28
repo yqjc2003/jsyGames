@@ -1,0 +1,143 @@
+.home-main {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 56px 28px 64px;
+}
+
+.home-hero {
+  max-width: 640px;
+}
+
+.home-title {
+  font-size: clamp(36px, 5vw, 56px);
+  line-height: 1.14;
+  letter-spacing: 0.01em;
+}
+
+.home-hero .page-desc {
+  margin-top: 16px;
+}
+
+.game-list {
+  margin-top: 52px;
+  border-top: 1px solid var(--line);
+}
+
+.game-row {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+  padding: 30px 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color 0.16s ease;
+}
+
+.game-row:hover {
+  background: rgba(31, 27, 22, 0.035);
+}
+
+.game-index {
+  align-self: start;
+  padding-top: 7px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: 0.08em;
+  color: var(--muted-light);
+  font-variant-numeric: tabular-nums;
+}
+
+.game-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.game-name {
+  font-family: var(--font-display);
+  font-size: clamp(24px, 2.6vw, 32px);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.03em;
+}
+
+.game-row:hover .game-name {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 7px;
+}
+
+.game-desc {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.game-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-soft);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.game-arrow {
+  display: inline-block;
+  font-size: 20px;
+  line-height: 1;
+  transition: transform 0.16s ease;
+}
+
+.game-row:hover .game-arrow {
+  transform: translateX(5px);
+  color: var(--accent);
+}
+
+.home-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 42px;
+  color: var(--muted-light);
+  font-size: 12px;
+  letter-spacing: 0.03em;
+}
+
+@media (max-width: 720px) {
+  .home-main {
+    padding: 36px 18px 48px;
+  }
+
+  .game-list {
+    margin-top: 36px;
+  }
+
+  .game-row {
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 24px 2px;
+  }
+
+  .game-index {
+    font-size: 14px;
+  }
+
+  .game-desc {
+    font-size: 14px;
+  }
+
+  .game-go-text {
+    display: none;
+  }
+
+  .game-arrow {
+    font-size: 22px;
+  }
+}

@@ -1,0 +1,123 @@
+import { clear, el } from '../core/dom.js';
+import { GRADE_NAMES, GRADE_OPTIONS } from '../core/labels.js';
+
+export function mountHome(root, ctx) {
+  const gradeSelect = el(
+    'select',
+    { class: 'select', id: 'home-grade', 'aria-label': '选择年级' },
+    GRADE_OPTIONS.map((grade) =>
+      el('option', { value: String(grade), selected: grade === ctx.settings.grade }, GRADE_NAMES[grade])
+    )
+  );
+
+  const soundText = el('span', {}, soundLabel(ctx.settings.sound));
+  const soundButton = el(
+    'button',
+    {
+      type: 'button',
+      class: 'sound-toggle',
+      'aria-pressed': String(ctx.settings.sound),
+      'aria-label': '开关音效',
+      onclick: () => {
+        const next = !ctx.settings.sound;
+        ctx.updateSettings({ sound: next });
+        if (next) ctx.audio.play('click');
+        syncSound();
+      }
+    },
+    el('span', { class: 'sound-dot', 'aria-hidden': 'true' }),
+    soundText
+  );
+
+  function soundLabel(on) {
+    return on ? '音效 开' : '音效 关';
+  }
+
+  function syncSound() {
+    const on = ctx.settings.sound;
+    soundButton.setAttribute('aria-pressed', String(on));
+    soundText.textContent = soundLabel(on);
+  }
+
+  gradeSelect.addEventListener('change', () => {
+    ctx.updateSettings({ grade: Number(gradeSelect.value) });
+    ctx.audio.play('click');
+  });
+
+  const games = [
+    {
+      index: '01',
+      name: '森林赛跑',
+      desc: '交替按 ← → 摆腿前进，选一只动物冲过森林终点。',
+      href: '#/race'
+    },
+    {
+      index: '02',
+      name: '老师点名',
+      desc: '当一回老师，看看哪位同学答得对。',
+      href: '#/quiz'
+    }
+  ];
+
+  const topbar = el(
+    'header',
+    { class: 'topbar topbar--bordered' },
+    el('a', { class: 'brand', href: '#/', 'aria-label': 'jsyGames 首页' }, 'jsyGames', el('small', {}, '课间小游戏')),
+    el(
+      'div',
+      { class: 'topbar-actions' },
+      el('label', { class: 'setting', for: 'home-grade' }, el('span', { class: 'setting-label' }, '年级'), gradeSelect),
+      soundButton
+    )
+  );
+
+  const main = el(
+    'main',
+    { class: 'home-main' },
+    el(
+      'section',
+      { class: 'home-hero' },
+      el('p', { class: 'eyebrow' }, '本地小游戏 · 两局'),
+      el('h1', { class: 'page-title home-title' }, '今天，玩哪一局？'),
+      el('p', { class: 'page-desc' }, '两个给课间准备的小游戏，点开就能玩。不用登录，离线也能用。')
+    ),
+    el(
+      'nav',
+      { class: 'game-list', 'aria-label': '游戏列表' },
+      games.map((game) =>
+        el(
+          'a',
+          { class: 'game-row', href: game.href },
+          el('span', { class: 'game-index', 'aria-hidden': 'true' }, game.index),
+          el(
+            'span',
+            { class: 'game-body' },
+            el('span', { class: 'game-name' }, game.name),
+            el('span', { class: 'game-desc' }, game.desc)
+          ),
+          el(
+            'span',
+            { class: 'game-go', 'aria-hidden': 'true' },
+            el('span', { class: 'game-go-text' }, '开始'),
+            el('span', { class: 'game-arrow' }, '→')
+          )
+        )
+      )
+    ),
+    el(
+      'footer',
+      { class: 'home-footer' },
+      el('span', {}, '年级与音效设置会保存在这台设备的浏览器里'),
+      el('span', {}, 'jsyGames · 本地版')
+    )
+  );
+
+  clear(root);
+  root.append(topbar, main);
+
+  return {
+    destroy() {
+      /* 节点移除后事件监听自然释放 */
+    }
+  };
+}

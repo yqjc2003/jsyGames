@@ -1,0 +1,546 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-28T06:00:00.000Z",
+  "questions": [
+    {
+      "id": "chinese-g3-001",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "下列词语中，没有错别字的一项是？",
+      "options": ["一鼓作气", "迫不急待", "变本加利", "走头无路"],
+      "answer": 0,
+      "explain": "“一鼓作气”写法正确；其余应写作“迫不及待”“变本加厉”“走投无路”。"
+    },
+    {
+      "id": "chinese-g3-002",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“蜻蜓”两个字都带有“虫”字旁，这说明它们最可能与什么有关？",
+      "options": ["昆虫", "鸟类", "水生植物", "天气现象"],
+      "answer": 0,
+      "explain": "“虫”字旁的字大多与昆虫等小动物有关。"
+    },
+    {
+      "id": "chinese-g3-003",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "古诗“停车坐爱枫林晚”中，“坐”的意思是？",
+      "options": ["坐下", "因为", "座位", "乘坐"],
+      "answer": 1,
+      "explain": "诗句出自杜牧《山行》，“坐”在这里是“因为”的意思。"
+    },
+    {
+      "id": "chinese-g3-004",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“弯弯的月亮像一只小船。”这句话用了哪种修辞手法？",
+      "options": ["拟人", "比喻", "夸张", "反问"],
+      "answer": 1,
+      "explain": "句子把“月亮”比作“小船”，用了比喻。"
+    },
+    {
+      "id": "chinese-g3-005",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "下列词语中，哪一组是近义词？",
+      "options": ["宽阔—狭窄", "偶尔—经常", "认真—仔细", "明亮—昏暗"],
+      "answer": 2,
+      "explain": "“认真”和“仔细”意思相近；其他三组都是反义词。"
+    },
+    {
+      "id": "chinese-g3-006",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "成语“胸有成竹”原来形容的是什么？",
+      "options": ["画家画竹前心里已有竹子的样子", "将军打仗前胸中藏着竹子", "小朋友背着竹子上学", "木匠用竹子做家具"],
+      "answer": 0,
+      "explain": "原指画竹前心中已有竹子的形象，后来比喻做事之前已经有把握。"
+    },
+    {
+      "id": "chinese-g3-007",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "下列句子中，标点符号使用正确的一项是？",
+      "options": ["“你今天怎么啦”？妈妈问。", "“你今天怎么啦？”妈妈问。", "“你今天怎么啦。”妈妈问？", "你今天怎么啦？妈妈问。"],
+      "answer": 1,
+      "explain": "直接引用的话要放在引号里，问号也应放在引号内。"
+    },
+    {
+      "id": "chinese-g3-008",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“一年之计在于春”的下一句是？",
+      "options": ["一日之计在于晨", "一生之计在于勤", "一寸光阴一寸金", "春江水暖鸭先知"],
+      "answer": 0,
+      "explain": "完整句子是“一年之计在于春，一日之计在于晨”。"
+    },
+    {
+      "id": "chinese-g3-009",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "下面哪个字的读音是后鼻音？",
+      "options": ["金（jīn）", "京（jīng）", "心（xīn）", "林（lín）"],
+      "answer": 1,
+      "explain": "“京”读 jīng，韵母 ing 是后鼻音；其余三个字的韵母都是前鼻音 in。"
+    },
+    {
+      "id": "chinese-g3-010",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“他跑得像一阵风。”这句话把“他跑得飞快”比作了什么？",
+      "options": ["风", "一阵风", "跑", "他"],
+      "answer": 1,
+      "explain": "句子用“一阵风”来形容他跑得非常快。"
+    },
+    {
+      "id": "chinese-g3-011",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "读句子“秋天的雨，是一把钥匙。”这句话把秋雨比作什么？",
+      "options": ["钥匙", "秋天", "雨伞", "大门"],
+      "answer": 0,
+      "explain": "句子把“秋雨”比作“一把钥匙”，写出了秋雨带来秋天变化的作用。"
+    },
+    {
+      "id": "chinese-g3-012",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "下列词语按感情色彩分类，哪一个与其他三个不同？",
+      "options": ["兴高采烈", "眉开眼笑", "垂头丧气", "欢天喜地"],
+      "answer": 2,
+      "explain": "“垂头丧气”表示沮丧，其他三个词语都表示高兴。"
+    },
+    {
+      "id": "chinese-g1-001",
+      "subject": "chinese",
+      "grade": 1,
+      "stem": "“大”的反义词是哪个字？",
+      "options": ["小", "多", "高", "白"],
+      "answer": 0,
+      "explain": "“大”和“小”是一对反义词。"
+    },
+    {
+      "id": "chinese-g1-002",
+      "subject": "chinese",
+      "grade": 1,
+      "stem": "“花”的拼音是？",
+      "options": ["huā", "huá", "huǎ", "huà"],
+      "answer": 0,
+      "explain": "“花”读第一声，拼音是 huā。"
+    },
+    {
+      "id": "chinese-g2-001",
+      "subject": "chinese",
+      "grade": 2,
+      "stem": "古诗“春眠不觉晓”的作者是？",
+      "options": ["李白", "杜甫", "孟浩然", "白居易"],
+      "answer": 2,
+      "explain": "“春眠不觉晓”出自孟浩然的《春晓》。"
+    },
+    {
+      "id": "chinese-g2-002",
+      "subject": "chinese",
+      "grade": 2,
+      "stem": "下列哪个词语是描写春天的？",
+      "options": ["白雪皑皑", "烈日炎炎", "万物复苏", "秋高气爽"],
+      "answer": 2,
+      "explain": "“万物复苏”描写春天万物重新焕发生机。"
+    },
+    {
+      "id": "chinese-g4-001",
+      "subject": "chinese",
+      "grade": 4,
+      "stem": "“不积跬步，无以至千里”中，“跬步”指的是？",
+      "options": ["半步", "一步", "十步", "一百步"],
+      "answer": 0,
+      "explain": "“跬步”指半步，这句话比喻要重视一点一滴的积累。"
+    },
+    {
+      "id": "chinese-g4-002",
+      "subject": "chinese",
+      "grade": 4,
+      "stem": "“三顾茅庐”讲的是谁去拜访诸葛亮的故事？",
+      "options": ["曹操", "刘备", "孙权", "关羽"],
+      "answer": 1,
+      "explain": "“三顾茅庐”讲的是刘备三次到草庐拜访诸葛亮的故事。"
+    },
+    {
+      "id": "chinese-g5-001",
+      "subject": "chinese",
+      "grade": 5,
+      "stem": "“横看成岭侧成峰，远近高低各不同”写的是哪座山？",
+      "options": ["泰山", "华山", "庐山", "黄山"],
+      "answer": 2,
+      "explain": "诗句出自苏轼的《题西林壁》，写的是庐山。"
+    },
+    {
+      "id": "chinese-g6-001",
+      "subject": "chinese",
+      "grade": 6,
+      "stem": "下列句子中，没有语病的一项是？",
+      "options": ["我们要养成讲卫生。", "我们要养成讲卫生的好习惯。", "他大约十岁左右。", "通过这次活动，使我明白了团结的重要。"],
+      "answer": 1,
+      "explain": "第一句缺少宾语，应补上“的好习惯”；第三句“大约”和“左右”重复；第四句缺少主语。"
+    },
+    {
+      "id": "math-g3-001",
+      "subject": "math",
+      "grade": 3,
+      "stem": "24 × 3 = ?",
+      "options": ["62", "72", "82", "69"],
+      "answer": 1,
+      "explain": "20×3=60，4×3=12，60+12=72。"
+    },
+    {
+      "id": "math-g3-002",
+      "subject": "math",
+      "grade": 3,
+      "stem": "96 ÷ 4 = ?",
+      "options": ["22", "24", "26", "32"],
+      "answer": 1,
+      "explain": "因为 4×24=96，所以 96÷4=24。"
+    },
+    {
+      "id": "math-g3-003",
+      "subject": "math",
+      "grade": 3,
+      "stem": "一个长方形长 8 厘米、宽 5 厘米，它的周长是多少？",
+      "options": ["13 厘米", "26 厘米", "40 厘米", "18 厘米"],
+      "answer": 1,
+      "explain": "长方形周长 =（长+宽）×2 =（8+5）×2 = 26 厘米。"
+    },
+    {
+      "id": "math-g3-004",
+      "subject": "math",
+      "grade": 3,
+      "stem": "小明有 3 盒铅笔，每盒 12 支，送给同学 8 支后，还剩多少支？",
+      "options": ["28 支", "36 支", "44 支", "26 支"],
+      "answer": 0,
+      "explain": "3×12=36 支，36−8=28 支。"
+    },
+    {
+      "id": "math-g3-005",
+      "subject": "math",
+      "grade": 3,
+      "stem": "702 − 398 的差最接近下面哪个数？",
+      "options": ["200", "300", "400", "500"],
+      "answer": 1,
+      "explain": "702−398=304，最接近 300。"
+    },
+    {
+      "id": "math-g3-006",
+      "subject": "math",
+      "grade": 3,
+      "stem": "下面哪个分数表示“把一个蛋糕平均分成 4 份，取其中 1 份”？",
+      "options": ["1/4", "4/1", "1/3", "3/4"],
+      "answer": 0,
+      "explain": "平均分成 4 份，每份是四分之一，写作 1/4。"
+    },
+    {
+      "id": "math-g3-007",
+      "subject": "math",
+      "grade": 3,
+      "stem": "1 米等于多少厘米？",
+      "options": ["10 厘米", "100 厘米", "1000 厘米", "50 厘米"],
+      "answer": 1,
+      "explain": "1 米 = 100 厘米。"
+    },
+    {
+      "id": "math-g3-008",
+      "subject": "math",
+      "grade": 3,
+      "stem": "钟面上分针从 12 走到 3，经过了多少分钟？",
+      "options": ["3 分钟", "12 分钟", "15 分钟", "30 分钟"],
+      "answer": 2,
+      "explain": "分针走 1 个大格是 5 分钟，从 12 到 3 走了 3 个大格，共 15 分钟。"
+    },
+    {
+      "id": "math-g3-009",
+      "subject": "math",
+      "grade": 3,
+      "stem": "估算：39 × 5 的结果最接近下面哪个数？",
+      "options": ["150", "200", "250", "100"],
+      "answer": 1,
+      "explain": "把 39 看作 40，40×5=200，所以结果最接近 200。"
+    },
+    {
+      "id": "math-g3-010",
+      "subject": "math",
+      "grade": 3,
+      "stem": "一个数除以 6，商是 7，余数是 2，这个数是多少？",
+      "options": ["40", "42", "44", "46"],
+      "answer": 2,
+      "explain": "被除数 = 除数×商+余数 = 6×7+2 = 44。"
+    },
+    {
+      "id": "math-g3-011",
+      "subject": "math",
+      "grade": 3,
+      "stem": "用 0、2、5 三张数字卡片组成的三位数中，最大的是？",
+      "options": ["520", "502", "250", "205"],
+      "answer": 0,
+      "explain": "把最大的数字放在百位、第二大的放在十位、最小的放在个位，得到 520。"
+    },
+    {
+      "id": "math-g3-012",
+      "subject": "math",
+      "grade": 3,
+      "stem": "一节课 40 分钟，课间休息 10 分钟。从 8:30 开始上第一节课，第二节课什么时候开始？",
+      "options": ["9:00", "9:10", "9:20", "9:30"],
+      "answer": 2,
+      "explain": "8:30 过 40 分钟是 9:10，再休息 10 分钟，9:20 开始第二节课。"
+    },
+    {
+      "id": "math-g1-001",
+      "subject": "math",
+      "grade": 1,
+      "stem": "7 + 5 = ?",
+      "options": ["10", "11", "12", "13"],
+      "answer": 2,
+      "explain": "7 再加 3 就是 10，还剩 2，所以 7+5=12。"
+    },
+    {
+      "id": "math-g1-002",
+      "subject": "math",
+      "grade": 1,
+      "stem": "从 1 数到 20，一共数了多少个数？",
+      "options": ["19 个", "20 个", "21 个", "18 个"],
+      "answer": 1,
+      "explain": "从 1 到 20，每个整数数一次，一共 20 个数。"
+    },
+    {
+      "id": "math-g2-001",
+      "subject": "math",
+      "grade": 2,
+      "stem": "6 × 7 = ?",
+      "options": ["36", "40", "42", "48"],
+      "answer": 2,
+      "explain": "六七四十二，6×7=42。"
+    },
+    {
+      "id": "math-g2-002",
+      "subject": "math",
+      "grade": 2,
+      "stem": "36 个苹果平均分给 6 个小朋友，每人分几个？",
+      "options": ["5 个", "6 个", "7 个", "8 个"],
+      "answer": 1,
+      "explain": "36÷6=6，每人分 6 个。"
+    },
+    {
+      "id": "math-g4-001",
+      "subject": "math",
+      "grade": 4,
+      "stem": "125 × 8 = ?",
+      "options": ["800", "1000", "1200", "900"],
+      "answer": 1,
+      "explain": "125×8 = 1000。"
+    },
+    {
+      "id": "math-g4-002",
+      "subject": "math",
+      "grade": 4,
+      "stem": "一个三角形中，两个角分别是 50° 和 60°，第三个角是多少度？",
+      "options": ["60°", "70°", "80°", "90°"],
+      "answer": 1,
+      "explain": "三角形内角和是 180°，180°−50°−60°=70°。"
+    },
+    {
+      "id": "math-g5-001",
+      "subject": "math",
+      "grade": 5,
+      "stem": "0.6 × 0.5 = ?",
+      "options": ["0.3", "0.03", "3", "0.11"],
+      "answer": 0,
+      "explain": "6×5=30，两个因数一共有两位小数，积是 0.30，也就是 0.3。"
+    },
+    {
+      "id": "math-g6-001",
+      "subject": "math",
+      "grade": 6,
+      "stem": "一个圆的直径是 10 厘米，它的半径是多少厘米？",
+      "options": ["2.5 厘米", "5 厘米", "10 厘米", "20 厘米"],
+      "answer": 1,
+      "explain": "半径是直径的一半，10÷2=5 厘米。"
+    },
+    {
+      "id": "english-g3-001",
+      "subject": "english",
+      "grade": 3,
+      "stem": "Which word means “苹果”?",
+      "options": ["apple", "banana", "orange", "pear"],
+      "answer": 0,
+      "explain": "apple 是“苹果”，banana 是“香蕉”，orange 是“橙子”，pear 是“梨”。"
+    },
+    {
+      "id": "english-g3-002",
+      "subject": "english",
+      "grade": 3,
+      "stem": "Choose the correct word: “I ___ a student.”",
+      "options": ["am", "is", "are", "be"],
+      "answer": 0,
+      "explain": "主语是 I，be 动词用 am。"
+    },
+    {
+      "id": "english-g3-003",
+      "subject": "english",
+      "grade": 3,
+      "stem": "What is “书包” in English?",
+      "options": ["schoolbag", "book", "desk", "pen"],
+      "answer": 0,
+      "explain": "schoolbag 是“书包”；book 是“书”，desk 是“书桌”，pen 是“钢笔”。"
+    },
+    {
+      "id": "english-g3-004",
+      "subject": "english",
+      "grade": 3,
+      "stem": "“cat”的复数形式是？",
+      "options": ["cat", "cats", "cates", "caties"],
+      "answer": 1,
+      "explain": "一般名词变复数直接在词尾加 -s，cat → cats。"
+    },
+    {
+      "id": "english-g3-005",
+      "subject": "english",
+      "grade": 3,
+      "stem": "— How old are you? — ___ nine.",
+      "options": ["I'm", "My", "Me", "I"],
+      "answer": 0,
+      "explain": "回答年龄用“I'm + 数字”，I'm nine. 意思是“我九岁”。"
+    },
+    {
+      "id": "english-g3-006",
+      "subject": "english",
+      "grade": 3,
+      "stem": "Which one is a color?",
+      "options": ["red", "dog", "run", "egg"],
+      "answer": 0,
+      "explain": "red 是“红色”，其他三个词分别是“狗”“跑”“鸡蛋”。"
+    },
+    {
+      "id": "english-g3-007",
+      "subject": "english",
+      "grade": 3,
+      "stem": "“Good morning”的意思是？",
+      "options": ["早上好", "下午好", "晚安", "再见"],
+      "answer": 0,
+      "explain": "Good morning 用于上午见面时打招呼，意思是“早上好”。"
+    },
+    {
+      "id": "english-g3-008",
+      "subject": "english",
+      "grade": 3,
+      "stem": "Choose the correct word: “She ___ my sister.”",
+      "options": ["is", "are", "am", "be"],
+      "answer": 0,
+      "explain": "主语 She 是第三人称单数，be 动词用 is。"
+    },
+    {
+      "id": "english-g3-009",
+      "subject": "english",
+      "grade": 3,
+      "stem": "What is the opposite of “big”?",
+      "options": ["small", "tall", "long", "new"],
+      "answer": 0,
+      "explain": "big 是“大的”，它的反义词是 small“小的”。"
+    },
+    {
+      "id": "english-g3-010",
+      "subject": "english",
+      "grade": 3,
+      "stem": "— What's this? — ___ a pencil.",
+      "options": ["This is", "It's", "I'm", "They're"],
+      "answer": 1,
+      "explain": "回答 What's this? 时，常用 It's... 表示“它是……”。"
+    },
+    {
+      "id": "english-g3-011",
+      "subject": "english",
+      "grade": 3,
+      "stem": "“I like ___.” 下面哪个选项语法正确？",
+      "options": ["bananas", "banana s", "a bananas", "bananases"],
+      "answer": 0,
+      "explain": "表示喜欢某一类水果时，可数名词常用复数形式，banana 的复数是 bananas。"
+    },
+    {
+      "id": "english-g3-012",
+      "subject": "english",
+      "grade": 3,
+      "stem": "“Sunday”是星期几？",
+      "options": ["星期一", "星期五", "星期六", "星期日"],
+      "answer": 3,
+      "explain": "Sunday 是星期日；星期一至星期六分别是 Monday、Tuesday、Wednesday、Thursday、Friday、Saturday。"
+    },
+    {
+      "id": "english-g1-001",
+      "subject": "english",
+      "grade": 1,
+      "stem": "“Hello!”的意思是？",
+      "options": ["你好", "再见", "谢谢", "对不起"],
+      "answer": 0,
+      "explain": "Hello 是见面时常用的问候语，意思是“你好”。"
+    },
+    {
+      "id": "english-g1-002",
+      "subject": "english",
+      "grade": 1,
+      "stem": "Which letter comes after “A”?",
+      "options": ["B", "C", "D", "E"],
+      "answer": 0,
+      "explain": "英文字母表的顺序是 A、B、C、D、E……，A 后面是 B。"
+    },
+    {
+      "id": "english-g2-001",
+      "subject": "english",
+      "grade": 2,
+      "stem": "“book”的意思是？",
+      "options": ["书", "笔", "桌子", "椅子"],
+      "answer": 0,
+      "explain": "book 是“书”；pen 是“笔”，desk 是“书桌”，chair 是“椅子”。"
+    },
+    {
+      "id": "english-g2-002",
+      "subject": "english",
+      "grade": 2,
+      "stem": "— How are you? — ___",
+      "options": ["I'm fine, thank you.", "I'm nine.", "My name is Amy.", "It's a cat."],
+      "answer": 0,
+      "explain": "How are you? 是问候对方“你好吗？”，可以回答 I'm fine, thank you."
+    },
+    {
+      "id": "english-g4-001",
+      "subject": "english",
+      "grade": 4,
+      "stem": "Choose the correct word: “There ___ two books on the desk.”",
+      "options": ["is", "are", "am", "be"],
+      "answer": 1,
+      "explain": "主语 two books 是复数，there be 句型中 be 动词用 are。"
+    },
+    {
+      "id": "english-g4-002",
+      "subject": "english",
+      "grade": 4,
+      "stem": "What is the past tense of “go”?",
+      "options": ["go", "goed", "went", "gone"],
+      "answer": 2,
+      "explain": "go 的过去式是 went；gone 是过去分词。"
+    },
+    {
+      "id": "english-g5-001",
+      "subject": "english",
+      "grade": 5,
+      "stem": "Choose the correct word: “He ___ football every Sunday.”",
+      "options": ["play", "plays", "playing", "played"],
+      "answer": 1,
+      "explain": "every Sunday 表示经常发生的动作，用一般现在时；主语 He 是第三人称单数，动词用 plays。"
+    },
+    {
+      "id": "english-g6-001",
+      "subject": "english",
+      "grade": 6,
+      "stem": "Choose the correct word: “If it ___ tomorrow, we will stay at home.”",
+      "options": ["rain", "rains", "will rain", "rained"],
+      "answer": 1,
+      "explain": "if 引导的条件状语从句，主句用一般将来时，从句用一般现在时；it 是第三人称单数，用 rains。"
+    }
+  ]
+}
