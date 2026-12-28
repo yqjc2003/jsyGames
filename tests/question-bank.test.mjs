@@ -27,9 +27,14 @@ async function makeTemp(t, prefix = 'jsygames-qb-') {
   return {
     dir,
     dataDir,
-    bankPath: path.join(dataDir, 'questions.json'),
-    seedPath: path.join(dataDir, 'seed-questions.json')
+    dbPath: path.join(dataDir, 'jsyGames.db'),
+    seedPath: path.join(dir, 'seed-questions.json'),
+    legacyPath: path.join(dir, 'legacy-questions.json')
   };
+}
+
+function opts(tmp) {
+  return { dbPath: tmp.dbPath, seedPath: tmp.seedPath, legacyPath: tmp.legacyPath };
 }
 
 function q(overrides = {}) {
@@ -53,6 +58,10 @@ async function withEnv(key, value, fn) {
     if (previous === undefined) delete process.env[key];
     else process.env[key] = previous;
   }
+}
+
+function jsonBank(questions, updatedAt = '2026-01-01T00:00:00.000Z') {
+  return JSON.stringify({ version: 1, updatedAt, questions }, null, 2);
 }
 
 test('validateQuestion：合法题目通过，各种非法输入被拒绝', () => {
@@ -126,46 +135,82 @@ test('种子题库：60 题、全部合法、ID 唯一、三科各 20 题且覆�
       );
     }
   }
-
-  const runtime = JSON.parse(await fs.readFile(path.join(ROOT, 'data', 'questions.json'), 'utf8'));
-  assert.deepEqual(runtime, seed, '初始 data/questions.json 应与种子题库一致');
 });
 
-test('ensureBank：缺题库时从种子复制；无种子创建空题库；损坏题库不被覆盖', async (t) => {
-  const tmp = await makeTemp(t);
+test('ensureBank：空库从种子导入 60 题；优先迁入旧版 questions.json；无种子建空库且不重复灌入', async (t) => {
+  const seedSource = path.join(ROOT, 'data', 'seed-questions.json');
 
-  await fs.mkdir(tmp.dataDir, { recursive: true });
-  await fs.writeFile(tmp.seedPath, JSON.stringify({ version: 1, updatedAt: '2026-01-01T00:00:00.000Z', questions: [q()] }));
-  const created = await ensureBank({ bankPath: tmp.bankPath, seedPath: tmp.seedPath });
-  assert.equal(created.questions.length, 1);
-  assert.equal(created.updatedAt, '2026-01-01T00:00:00.000Z');
-  const onDisk = JSON.parse(await fs.readFile(tmp.bankPath, 'utf8'));
-  assert.equal(onDisk.questions[0].stem, '9 + 6 = ?');
+  // 1) 空数据库 + 种子：导入 60 题
+  const seededTmp = await makeTemp(t);
+  const seeded = await ensureBank({
+    dbPath: seededTmp.dbPath,
+    seedPath: seedSource,
+    legacyPath: seededTmp.legacyPath
+  });
+  assert.equal(seeded.questions.length, 60);
+  assert.ok(seeded.updatedAt);
+  const files = await fs.readdir(seededTmp.dataDir);
+  assert.deepEqual(files, ['jsyGames.db'], 'SQLite 数据库文件应已生成');
 
-  const emptyPath = path.join(tmp.dir, 'empty', 'questions.json');
-  const empty = await ensureBank({ bankPath: emptyPath, seedPath: path.join(tmp.dir, 'no-seed.json') });
+  // 2) 旧版 JSON 存在且比种子优先：保留旧题库内容与时间戳
+  const legacyTmp = await makeTemp(t);
+  const legacyQuestion = q({ stem: '旧版 JSON 里的题' });
+  await fs.writeFile(legacyTmp.legacyPath, jsonBank([legacyQuestion], '2026-02-02T00:00:00.000Z'));
+  await fs.writeFile(legacyTmp.seedPath, jsonBank([q({ stem: '种子里的题' })]));
+  const migrated = await ensureBank(opts(legacyTmp));
+  assert.equal(migrated.questions.length, 1);
+  assert.equal(migrated.questions[0].stem, '旧版 JSON 里的题');
+  assert.equal(migrated.updatedAt, '2026-02-02T00:00:00.000Z');
+
+  // 3) 无旧 JSON、无种子：空库；之后再放种子也不会重新灌入
+  const emptyTmp = await makeTemp(t);
+  const empty = await ensureBank(opts(emptyTmp));
   assert.equal(empty.questions.length, 0);
   assert.ok(empty.updatedAt);
+  await fs.writeFile(emptyTmp.seedPath, jsonBank([q()]));
+  const again = await ensureBank(opts(emptyTmp));
+  assert.equal(again.questions.length, 0, '已完成初始化的库不应再次灌入种子');
 
-  const corruptPath = path.join(tmp.dir, 'corrupt.json');
-  await fs.writeFile(corruptPath, '{not json');
+  // 4) 删除全部题目后也不会重新灌种子
+  const delTmp = await makeTemp(t);
+  await fs.writeFile(delTmp.seedPath, jsonBank([q()]));
+  const one = await ensureBank(opts(delTmp));
+  assert.equal(one.questions.length, 1);
+  const removed = await deleteQuestions([one.questions[0].id], opts(delTmp));
+  assert.equal(removed.deleted, 1);
+  const afterDelete = await ensureBank(opts(delTmp));
+  assert.equal(afterDelete.questions.length, 0);
+
+  // 5) 损坏的 SQLite 文件：报错且不覆盖
+  const corruptTmp = await makeTemp(t);
+  await fs.mkdir(corruptTmp.dataDir, { recursive: true });
+  await fs.writeFile(corruptTmp.dbPath, 'this is not a sqlite database');
   await assert.rejects(
-    () => ensureBank({ bankPath: corruptPath, seedPath: tmp.seedPath }),
+    () => ensureBank(opts(corruptTmp)),
     (error) => error instanceof QuestionBankError && error.code === 'BANK_CORRUPT'
   );
-  assert.equal(await fs.readFile(corruptPath, 'utf8'), '{not json', '损坏文件应保持原样');
+  assert.equal(await fs.readFile(corruptTmp.dbPath, 'utf8'), 'this is not a sqlite database');
+
+  // 6) 旧版 JSON 损坏：拒绝导入而不是悄悄丢题
+  const badLegacyTmp = await makeTemp(t);
+  await fs.writeFile(badLegacyTmp.legacyPath, '{not json');
+  await assert.rejects(
+    () => ensureBank(opts(badLegacyTmp)),
+    (error) => error instanceof QuestionBankError && error.code === 'BANK_CORRUPT'
+  );
+  assert.equal(await fs.readFile(badLegacyTmp.legacyPath, 'utf8'), '{not json');
 });
 
-test('saveQuestions：自动编号、更新、append 规则、全有或全无与原子写入', async (t) => {
+test('saveQuestions：自动编号、更新、append 规则、全有或全无与事务写入', async (t) => {
   const tmp = await makeTemp(t);
-  await ensureBank({ bankPath: tmp.bankPath, seedPath: tmp.seedPath });
+  await ensureBank(opts(tmp));
 
   const first = await saveQuestions(
     [
       q({ stem: '  9 + 6 = ?  ', options: ['14 ', ' 15', '16', '17'] }),
       q({ subject: 'chinese', grade: 3, stem: '“大”的反义词是？', options: ['小', '多', '高', '白'], answer: 0, explain: '大小相对。' })
     ],
-    { bankPath: tmp.bankPath, seedPath: tmp.seedPath }
+    opts(tmp)
   );
   assert.equal(first.added, 2);
   assert.equal(first.updated, 0);
@@ -173,23 +218,23 @@ test('saveQuestions：自动编号、更新、append 规则、全有或全无与
   assert.deepEqual(first.ids, ['math-g3-001', 'chinese-g3-001']);
   assert.equal(first.total, 2);
 
-  const stored = await getQuestion('math-g3-001', { bankPath: tmp.bankPath });
+  const stored = await getQuestion('math-g3-001', opts(tmp));
   assert.equal(stored.stem, '9 + 6 = ?');
   assert.deepEqual(stored.options, ['14', '15', '16', '17']);
 
   // upsert 已有 id：更新
   const update = await saveQuestions(
     [{ ...q({ stem: '9 + 6 等于多少？', explain: '更新后的解析。' }), id: 'math-g3-001' }],
-    { bankPath: tmp.bankPath }
+    opts(tmp)
   );
   assert.equal(update.updated, 1);
   assert.equal(update.added, 0);
   assert.equal(update.total, 2);
-  assert.equal((await getQuestion('math-g3-001', { bankPath: tmp.bankPath })).stem, '9 + 6 等于多少？');
+  assert.equal((await getQuestion('math-g3-001', opts(tmp))).stem, '9 + 6 等于多少？');
 
   // append 无 id：自动编号为下一个序号
   const appended = await saveQuestions([q({ stem: '7 × 8 = ?', options: ['54', '56', '58', '64'], answer: 1 })], {
-    bankPath: tmp.bankPath,
+    ...opts(tmp),
     mode: 'append'
   });
   assert.equal(appended.added, 1);
@@ -203,22 +248,20 @@ test('saveQuestions：自动编号、更新、append 规则、全有或全无与
           q({ stem: '新题不该写入' }),
           { ...q({ stem: '尝试重复 id' }), id: 'math-g3-001' }
         ],
-        { bankPath: tmp.bankPath, mode: 'append' }
+        { ...opts(tmp), mode: 'append' }
       ),
     (error) =>
       error instanceof QuestionBankError &&
       error.code === 'VALIDATION_FAILED' &&
       error.details.errors.some((item) => item.index === 1)
   );
-  assert.equal((await readBank({ bankPath: tmp.bankPath })).questions.length, 3, '失败批次不应写入任何题目');
+  assert.equal((await readBank(opts(tmp))).questions.length, 3, '失败批次不应写入任何题目');
 
   // 全有或全无：第二条非法，整批不写
-  const before = await fs.readFile(tmp.bankPath, 'utf8');
+  const before = await readBank(opts(tmp));
   await assert.rejects(
     () =>
-      saveQuestions([q({ stem: '合法的新题' }), q({ stem: '', options: ['a', 'a'], answer: 9 })], {
-        bankPath: tmp.bankPath
-      }),
+      saveQuestions([q({ stem: '合法的新题' }), q({ stem: '', options: ['a', 'a'], answer: 9 })], opts(tmp)),
     (error) => {
       assert.equal(error.code, 'VALIDATION_FAILED');
       assert.equal(error.details.errors.length, 1);
@@ -227,7 +270,7 @@ test('saveQuestions：自动编号、更新、append 规则、全有或全无与
       return true;
     }
   );
-  assert.equal(await fs.readFile(tmp.bankPath, 'utf8'), before, '校验失败时文件不应变化');
+  assert.deepEqual(await readBank(opts(tmp)), before, '校验失败时题库不应变化');
 
   // 同批次重复 id 拒绝
   await assert.rejects(
@@ -237,25 +280,24 @@ test('saveQuestions：自动编号、更新、append 规则、全有或全无与
           { ...q({ stem: '题目甲' }), id: 'dup-id' },
           { ...q({ stem: '题目乙' }), id: 'dup-id' }
         ],
-        { bankPath: tmp.bankPath }
+        opts(tmp)
       ),
     (error) => error.code === 'VALIDATION_FAILED' && /重复出现/.test(error.details.errors[0].errors.join(' '))
   );
 
-  // 原子写入：目录中仅有 questions.json，没有遗留临时文件，文件 JSON 可读
-  const files = await fs.readdir(tmp.dataDir);
-  assert.deepEqual(files, ['questions.json']);
-  const parsed = JSON.parse(await fs.readFile(tmp.bankPath, 'utf8'));
-  assert.equal(parsed.version, 1);
-  assert.ok(!Number.isNaN(Date.parse(parsed.updatedAt)));
-  assert.equal(parsed.questions.length, 3);
+  // 数据库中为 3 题，数据目录只有数据库文件（无遗留临时文件）
+  const finalBank = await readBank(opts(tmp));
+  assert.equal(finalBank.version, 1);
+  assert.ok(!Number.isNaN(Date.parse(finalBank.updatedAt)));
+  assert.equal(finalBank.questions.length, 3);
+  assert.deepEqual(await fs.readdir(tmp.dataDir), ['jsyGames.db']);
 });
 
 test('去重规则：同科目同年级规范化题干重复跳过，不同年级或带 id 不跳过', async (t) => {
   const tmp = await makeTemp(t);
-  await ensureBank({ bankPath: tmp.bankPath, seedPath: tmp.seedPath });
+  await ensureBank(opts(tmp));
 
-  await saveQuestions([q({ stem: '24 × 3 = ?', options: ['62', '72', '82', '69'] })], { bankPath: tmp.bankPath });
+  await saveQuestions([q({ stem: '24 × 3 = ?', options: ['62', '72', '82', '69'] })], opts(tmp));
 
   const result = await saveQuestions(
     [
@@ -268,7 +310,7 @@ test('去重规则：同科目同年级规范化题干重复跳过，不同年�
       // 英语大小写不敏感
       q({ subject: 'english', grade: 3, stem: 'Choose the word: Apple', options: ['A', 'B', 'C', 'D'], answer: 0 })
     ],
-    { bankPath: tmp.bankPath }
+    opts(tmp)
   );
 
   assert.equal(result.skippedDuplicates, 2);
@@ -280,31 +322,31 @@ test('去重规则：同科目同年级规范化题干重复跳过，不同年�
   assert.equal(result.total, 3);
   assert.deepEqual(result.ids, ['math-g4-001', 'english-g3-001']);
 
-  const before = await readBank({ bankPath: tmp.bankPath });
+  const before = await readBank(opts(tmp));
   const again = await saveQuestions(
     [q({ subject: 'english', grade: 3, stem: 'choose the word: APPLE', options: ['A', 'B', 'C', 'D'], answer: 0 })],
-    { bankPath: tmp.bankPath }
+    opts(tmp)
   );
   assert.equal(again.skippedDuplicates, 1);
   assert.equal(again.added, 0);
   assert.equal(again.changed, false);
-  assert.equal((await readBank({ bankPath: tmp.bankPath })).updatedAt, before.updatedAt, '全部跳过时不更新时间戳');
+  assert.equal((await readBank(opts(tmp))).updatedAt, before.updatedAt, '全部跳过时不更新时间戳');
 
   // 带已有 id：视为更新，不受重复限制
   const updated = await saveQuestions(
     [{ ...q({ stem: '24 × 3 = ?' }), id: 'math-g3-001', explain: '用 id 更新。' }],
-    { bankPath: tmp.bankPath }
+    opts(tmp)
   );
   assert.equal(updated.updated, 1);
   assert.equal(updated.skippedDuplicates, 0);
-  assert.equal((await getQuestion('math-g3-001', { bankPath: tmp.bankPath })).explain, '用 id 更新。');
+  assert.equal((await getQuestion('math-g3-001', opts(tmp))).explain, '用 id 更新。');
 });
 
 test('previewQuestions：只校验不写入，返回错误、动作与 ID 预览', async (t) => {
   const tmp = await makeTemp(t);
-  await ensureBank({ bankPath: tmp.bankPath, seedPath: tmp.seedPath });
-  await saveQuestions([q({ stem: '24 × 3 = ?', options: ['62', '72', '82', '69'] })], { bankPath: tmp.bankPath });
-  const before = await fs.readFile(tmp.bankPath, 'utf8');
+  await ensureBank(opts(tmp));
+  await saveQuestions([q({ stem: '24 × 3 = ?', options: ['62', '72', '82', '69'] })], opts(tmp));
+  const before = await readBank(opts(tmp));
 
   const preview = await previewQuestions(
     [
@@ -314,7 +356,7 @@ test('previewQuestions：只校验不写入，返回错误、动作与 ID 预览
       q({ stem: '', answer: 99 }),
       { ...q({ stem: '更新已有题' }), id: 'math-g3-001' }
     ],
-    { bankPath: tmp.bankPath }
+    opts(tmp)
   );
 
   assert.equal(preview.valid, false);
@@ -332,19 +374,20 @@ test('previewQuestions：只校验不写入，返回错误、动作与 ID 预览
   assert.equal(preview.items[4].action, 'update');
   assert.equal(preview.ids.includes('math-g3-001'), true);
   assert.deepEqual(preview.ids, ['math-g3-002', 'math-g3-003', 'math-g3-001']);
-  assert.equal(await fs.readFile(tmp.bankPath, 'utf8'), before, 'preview 不应改动题库文件');
+  assert.equal(preview.dbPath, tmp.dbPath);
+  assert.deepEqual(await readBank(opts(tmp)), before, 'preview 不应改动题库');
 
-  const good = await previewQuestions([q({ stem: '一道全新的题' })], { bankPath: tmp.bankPath });
+  const good = await previewQuestions([q({ stem: '一道全新的题' })], opts(tmp));
   assert.equal(good.valid, true);
   assert.equal(good.summary.add, 1);
 
-  await assert.rejects(() => previewQuestions([], { bankPath: tmp.bankPath }), (error) => error.code === 'INVALID_INPUT');
-  await assert.rejects(() => previewQuestions('not-array', { bankPath: tmp.bankPath }), (error) => error.code === 'INVALID_INPUT');
+  await assert.rejects(() => previewQuestions([], opts(tmp)), (error) => error.code === 'INVALID_INPUT');
+  await assert.rejects(() => previewQuestions('not-array', opts(tmp)), (error) => error.code === 'INVALID_INPUT');
 });
 
 test('listQuestions / getQuestion / deleteQuestions / getOverview', async (t) => {
   const tmp = await makeTemp(t);
-  await ensureBank({ bankPath: tmp.bankPath, seedPath: tmp.seedPath });
+  await ensureBank(opts(tmp));
   await saveQuestions(
     [
       q({ stem: '数学三年级一' }),
@@ -352,96 +395,118 @@ test('listQuestions / getQuestion / deleteQuestions / getOverview', async (t) =>
       q({ subject: 'chinese', grade: 3, stem: '语文三年级一', options: ['甲', '乙', '丙', '丁'], answer: 0, explain: '语文题解析。' }),
       q({ subject: 'english', grade: 1, stem: 'English one', options: ['A', 'B', 'C', 'D'], answer: 0 })
     ],
-    { bankPath: tmp.bankPath }
+    opts(tmp)
   );
 
-  const all = await listQuestions({ bankPath: tmp.bankPath });
+  const all = await listQuestions(opts(tmp));
   assert.equal(all.total, 4);
   assert.equal(all.returned, 4);
   assert.equal('answer' in all.questions[0], false, '列表摘要不返回答案');
 
-  const mathG3 = await listQuestions({ grade: 3, subject: 'math', bankPath: tmp.bankPath });
+  const mathG3 = await listQuestions({ ...opts(tmp), grade: 3, subject: 'math' });
   assert.equal(mathG3.total, 1);
   assert.equal(mathG3.questions[0].stem, '数学三年级一');
 
-  const paged = await listQuestions({ limit: 2, offset: 1, bankPath: tmp.bankPath });
+  const paged = await listQuestions({ ...opts(tmp), limit: 2, offset: 1 });
   assert.equal(paged.total, 4);
   assert.equal(paged.returned, 2);
   assert.equal(paged.questions[0].id, 'math-g4-001');
   assert.equal(paged.questions[1].id, 'chinese-g3-001');
 
-  const clamped = await listQuestions({ limit: 999, bankPath: tmp.bankPath });
+  const clamped = await listQuestions({ ...opts(tmp), limit: 999 });
   assert.equal(clamped.limit, 200);
 
-  await assert.rejects(() => listQuestions({ grade: 9, bankPath: tmp.bankPath }), (error) => error.code === 'INVALID_INPUT');
-  await assert.rejects(() => listQuestions({ subject: 'art', bankPath: tmp.bankPath }), (error) => error.code === 'INVALID_INPUT');
+  await assert.rejects(() => listQuestions({ ...opts(tmp), grade: 9 }), (error) => error.code === 'INVALID_INPUT');
+  await assert.rejects(() => listQuestions({ ...opts(tmp), subject: 'art' }), (error) => error.code === 'INVALID_INPUT');
 
-  const full = await getQuestion('chinese-g3-001', { bankPath: tmp.bankPath });
+  const full = await getQuestion('chinese-g3-001', opts(tmp));
   assert.equal(full.subject, 'chinese');
   assert.equal(full.answer, 0);
   assert.equal(full.explain, '语文题解析。');
-  assert.equal(await getQuestion('not-exist', { bankPath: tmp.bankPath }), null);
+  assert.equal(await getQuestion('not-exist', opts(tmp)), null);
 
-  const overview = await getOverview({ bankPath: tmp.bankPath });
+  const overview = await getOverview(opts(tmp));
   assert.equal(overview.total, 4);
+  assert.equal(overview.storage, 'sqlite');
+  assert.equal(overview.dbPath, tmp.dbPath);
   assert.equal(overview.matrix.math[3], 1);
   assert.equal(overview.matrix.math[4], 1);
   assert.equal(overview.matrix.chinese[3], 1);
   assert.equal(overview.matrix.english[1], 1);
   assert.equal(overview.bySubject.math.total, 2);
   assert.equal(overview.byGrade[3].total, 2);
-  assert.equal(overview.bankPath, tmp.bankPath);
 
-  const bankBefore = await readBank({ bankPath: tmp.bankPath });
-  const del = await deleteQuestions(['math-g3-001', 'missing-id', 'math-g3-001'], { bankPath: tmp.bankPath });
+  const bankBefore = await readBank(opts(tmp));
+  const del = await deleteQuestions(['math-g3-001', 'missing-id', 'math-g3-001'], opts(tmp));
   assert.equal(del.deleted, 1);
   assert.deepEqual(del.notFound, ['missing-id']);
   assert.deepEqual(del.removedIds, ['math-g3-001']);
   assert.equal(del.total, 3);
 
-  const bankAfter = await readBank({ bankPath: tmp.bankPath });
+  const bankAfter = await readBank(opts(tmp));
   assert.equal(bankAfter.questions.length, 3);
   assert.notEqual(bankAfter.updatedAt, bankBefore.updatedAt);
 
-  const none = await deleteQuestions(['still-missing'], { bankPath: tmp.bankPath });
+  const none = await deleteQuestions(['still-missing'], opts(tmp));
   assert.equal(none.deleted, 0);
   assert.deepEqual(none.notFound, ['still-missing']);
   assert.equal(none.changed, false);
   assert.equal(none.updatedAt, bankAfter.updatedAt);
 
-  await assert.rejects(() => deleteQuestions('math-g3-001', { bankPath: tmp.bankPath }), (error) => error.code === 'INVALID_INPUT');
-  await assert.rejects(() => deleteQuestions([123], { bankPath: tmp.bankPath }), (error) => error.code === 'INVALID_INPUT');
+  await assert.rejects(() => deleteQuestions('math-g3-001', opts(tmp)), (error) => error.code === 'INVALID_INPUT');
+  await assert.rejects(() => deleteQuestions([123], opts(tmp)), (error) => error.code === 'INVALID_INPUT');
 });
 
-test('环境变量 JSYGAMES_BANK / JSYGAMES_SEED 可覆盖默认路径', async (t) => {
+test('环境变量 JSYGAMES_DB / JSYGAMES_SEED / JSYGAMES_BANK 可覆盖默认路径', async (t) => {
   const tmp = await makeTemp(t);
-  const envBank = path.join(tmp.dir, 'env', 'custom-bank.json');
+  const envDb = path.join(tmp.dir, 'env', 'custom.db');
   const envSeed = path.join(tmp.dir, 'env', 'custom-seed.json');
-  await fs.mkdir(path.dirname(envBank), { recursive: true });
-  await fs.writeFile(envSeed, JSON.stringify({ version: 1, updatedAt: '2026-02-02T00:00:00.000Z', questions: [q()] }));
+  const envLegacy = path.join(tmp.dir, 'env', 'custom-bank.json');
+  await fs.mkdir(path.dirname(envDb), { recursive: true });
+  await fs.writeFile(envSeed, jsonBank([q()], '2026-02-02T00:00:00.000Z'));
 
-  await withEnv('JSYGAMES_BANK', envBank, async () => {
+  await withEnv('JSYGAMES_DB', envDb, async () => {
     await withEnv('JSYGAMES_SEED', envSeed, async () => {
-      const bank = await ensureBank();
-      assert.equal(bank.questions.length, 1);
-      const saved = await saveQuestions([q({ stem: '环境变量路径下的新题' })]);
-      assert.equal(saved.added, 1);
-      assert.equal(saved.total, 2);
+      await withEnv('JSYGAMES_BANK', envLegacy, async () => {
+        const bank = await ensureBank();
+        assert.equal(bank.questions.length, 1);
+        const saved = await saveQuestions([q({ stem: '环境变量路径下的新题' })]);
+        assert.equal(saved.added, 1);
+        assert.equal(saved.total, 2);
+        const reopened = await ensureBank();
+        assert.equal(reopened.questions.length, 2);
+      });
     });
   });
+  const stat = await fs.stat(envDb);
+  assert.ok(stat.size > 0, '应在 JSYGAMES_DB 指定位置生成数据库文件');
+  await assert.rejects(() => fs.access(envLegacy), '不应再生成旧版 JSON 题库');
 
-  const file = JSON.parse(await fs.readFile(envBank, 'utf8'));
-  assert.equal(file.questions.length, 2);
+  // JSYGAMES_BANK 仍可用于迁移旧 JSON 题库
+  const legacyTmp = await makeTemp(t);
+  const envDb2 = path.join(legacyTmp.dir, 'env2', 'custom.db');
+  const legacyFile = path.join(legacyTmp.dir, 'env2', 'questions.json');
+  await fs.mkdir(path.dirname(legacyFile), { recursive: true });
+  await fs.writeFile(legacyFile, jsonBank([q({ stem: '来自 JSYGAMES_BANK 的旧题' })]));
+  await withEnv('JSYGAMES_DB', envDb2, async () => {
+    await withEnv('JSYGAMES_BANK', legacyFile, async () => {
+      await withEnv('JSYGAMES_SEED', legacyTmp.seedPath, async () => {
+        const imported = await ensureBank();
+        assert.equal(imported.questions.length, 1);
+        assert.equal(imported.questions[0].stem, '来自 JSYGAMES_BANK 的旧题');
+      });
+    });
+  });
 });
 
 test('并发保存：同一题库路径的批量写入串行化，不丢题', async (t) => {
   const tmp = await makeTemp(t);
-  await ensureBank({ bankPath: tmp.bankPath, seedPath: tmp.seedPath });
+  await ensureBank(opts(tmp));
 
   const [a, b, c] = await Promise.all([
-    saveQuestions([q({ stem: '并发题一' })], { bankPath: tmp.bankPath }),
-    saveQuestions([q({ stem: '并发题二' })], { bankPath: tmp.bankPath }),
-    saveQuestions([q({ stem: '并发题三' })], { bankPath: tmp.bankPath })
+    saveQuestions([q({ stem: '并发题一' })], opts(tmp)),
+    saveQuestions([q({ stem: '并发题二' })], opts(tmp)),
+    saveQuestions([q({ stem: '并发题三' })], opts(tmp))
   ]);
 
   assert.equal(a.added, 1);
@@ -449,7 +514,7 @@ test('并发保存：同一题库路径的批量写入串行化，不丢题', as
   assert.equal(c.added, 1);
   const ids = [a.ids[0], b.ids[0], c.ids[0]].sort();
   assert.deepEqual(ids, ['math-g3-001', 'math-g3-002', 'math-g3-003']);
-  const bank = await readBank({ bankPath: tmp.bankPath });
+  const bank = await readBank(opts(tmp));
   assert.equal(bank.questions.length, 3);
 });
 

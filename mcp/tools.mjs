@@ -136,7 +136,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'get_question_bank_overview',
     description:
-      '查看题库概况：题库文件路径、总题数、按科目/年级的计数矩阵、版本与更新时间。适合在导入前后确认题量分布。',
+      '查看题库概况：SQLite 数据库路径、总题数、按科目/年级的计数矩阵、版本与更新时间。适合在导入前后确认题量分布。',
     inputSchema: {
       type: 'object',
       properties: {},

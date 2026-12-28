@@ -9,9 +9,9 @@ services:
     environment:
       - HOST=0.0.0.0
       - PORT=4173
-      - JSYGAMES_BANK=/app/data/questions.json
+      - JSYGAMES_DB=/app/data/jsyGames.db
     volumes:
-      # 题库持久化在宿主机 ./data，升级或重建容器不丢题。
+      # SQLite 数据库（题库/设置/最佳成绩）持久化在宿主机 ./data，升级或重建容器不丢数据。
       - ./data:/app/data
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4173/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]

@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { readBank } from '../lib/question-bank.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SERVER = path.join(ROOT, 'mcp', 'server.mjs');
@@ -16,9 +17,14 @@ async function makeTemp(t) {
   t.after(() => fs.rm(dir, { recursive: true, force: true }));
   return {
     dir,
-    bankPath: path.join(dir, 'data', 'questions.json'),
-    seedPath: path.join(dir, 'data', 'seed-questions.json')
+    dbPath: path.join(dir, 'data', 'jsyGames.db'),
+    seedPath: path.join(dir, 'data', 'seed-questions.json'),
+    legacyPath: path.join(dir, 'data', 'questions.json')
   };
+}
+
+function bankOptions(tmp) {
+  return { dbPath: tmp.dbPath, seedPath: tmp.seedPath, legacyPath: tmp.legacyPath };
 }
 
 function q(overrides = {}) {
@@ -33,10 +39,11 @@ function q(overrides = {}) {
   };
 }
 
-function createClient(t, { bankPath, seedPath, protocolVersion = '2025-06-18' } = {}) {
+function createClient(t, { dbPath, seedPath, legacyPath, protocolVersion = '2025-06-18' } = {}) {
   const env = { ...process.env };
-  if (bankPath) env.JSYGAMES_BANK = bankPath;
+  if (dbPath) env.JSYGAMES_DB = dbPath;
   if (seedPath) env.JSYGAMES_SEED = seedPath;
+  if (legacyPath) env.JSYGAMES_BANK = legacyPath;
 
   const child = spawn(process.execPath, [SERVER], {
     cwd: ROOT,
@@ -193,7 +200,8 @@ test('MCP 服务：握手、工具列表与完整题库读写流程（stdio 单�
 
   const overview0 = parseToolText(await client.callTool('get_question_bank_overview'));
   assert.equal(overview0.total, 0);
-  assert.equal(overview0.bankPath, tmp.bankPath);
+  assert.equal(overview0.storage, 'sqlite');
+  assert.equal(overview0.dbPath, tmp.dbPath);
 
   // validate_questions：非法题目返回 isError=true 与逐条错误
   const invalid = await client.callTool('validate_questions', {
@@ -214,7 +222,7 @@ test('MCP 服务：握手、工具列表与完整题库读写流程（stdio 单�
   assert.equal(previewBody.valid, true);
   assert.deepEqual(previewBody.ids, ['math-g3-001', 'chinese-g3-001']);
   assert.equal(overview0.total, 0);
-  const bankAfterPreview = JSON.parse(await fs.readFile(tmp.bankPath, 'utf8'));
+  const bankAfterPreview = await readBank(bankOptions(tmp));
   assert.equal(bankAfterPreview.questions.length, 0, 'validate_questions 只预览，不应写入题目');
 
   // save_questions：写入临时题库
@@ -231,9 +239,10 @@ test('MCP 服务：握手、工具列表与完整题库读写流程（stdio 单�
   assert.equal(savedBody.skippedDuplicates, 0);
   assert.deepEqual(savedBody.ids, ['math-g3-001', 'chinese-g3-001']);
 
-  const onDisk = JSON.parse(await fs.readFile(tmp.bankPath, 'utf8'));
+  const onDisk = await readBank(bankOptions(tmp));
   assert.equal(onDisk.questions.length, 2);
   assert.equal(onDisk.questions[0].id, 'math-g3-001');
+  assert.ok((await fs.stat(tmp.dbPath)).size > 0, 'SQLite 数据库文件应已写入');
 
   // 重复题跳过
   const dup = parseToolText(await client.callTool('save_questions', { questions: [q({ stem: '２４×３＝？' })] }));

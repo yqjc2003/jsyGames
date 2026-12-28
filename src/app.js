@@ -1,12 +1,18 @@
 import { clear, el } from './core/dom.js';
 import { createAudio } from './core/audio.js';
-import { loadSettings, saveSettings } from './core/storage.js';
+import {
+  loadRemoteQuizBest,
+  loadRemoteSettings,
+  normalizeSettings,
+  readCachedSettings,
+  saveSettings
+} from './core/storage.js';
 import { mountHome } from './views/home.js';
 import { mountRace } from './views/race/race-view.js';
 import { mountQuiz } from './views/quiz/quiz-view.js';
 
 const audio = createAudio();
-const settings = loadSettings();
+const settings = normalizeSettings(readCachedSettings());
 audio.setEnabled(settings.sound);
 
 const root = document.getElementById('app');
@@ -16,8 +22,8 @@ const ctx = {
   settings,
   audio,
   updateSettings(patch) {
-    Object.assign(settings, patch);
-    saveSettings(settings);
+    const saved = saveSettings({ ...settings, ...patch });
+    Object.assign(settings, saved);
     if (Object.prototype.hasOwnProperty.call(patch, 'sound')) {
       audio.setEnabled(settings.sound);
     }
@@ -78,5 +84,17 @@ function render() {
   window.scrollTo(0, 0);
 }
 
-window.addEventListener('hashchange', render);
-render();
+async function boot() {
+  try {
+    const remote = await loadRemoteSettings();
+    Object.assign(settings, remote);
+    audio.setEnabled(settings.sound);
+    await loadRemoteQuizBest();
+  } catch (error) {
+    console.warn('读取本地数据失败，使用本机缓存。', error);
+  }
+  window.addEventListener('hashchange', render);
+  render();
+}
+
+boot();

@@ -1,16 +1,25 @@
 #!/usr/bin/env node
 /**
- * jsyGames 零依赖静态服务器。
+ * jsyGames 零依赖服务器。
  * 默认只监听 127.0.0.1:4173（容器内通过 HOST=0.0.0.0 对外开放）。
+ * 题库、设置与最佳成绩保存在 SQLite（data/jsyGames.db，可用 JSYGAMES_DB 覆盖）。
  */
 import http from 'node:http';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ensureBank, resolveBankPath } from './lib/question-bank.mjs';
+import { ensureBank, readBank } from './lib/question-bank.mjs';
+import {
+  SettingsError,
+  getQuizBestMap,
+  getSettings,
+  recordQuizBest,
+  saveSettings
+} from './lib/settings-store.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const SRC_ROOT = path.join(ROOT, 'src');
+const MAX_JSON_BODY = 8192;
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -58,6 +67,61 @@ function sendText(res, status, text, headers = {}) {
   res.end(res.req?.method === 'HEAD' ? undefined : body);
 }
 
+function sendJson(res, status, data, headers = {}) {
+  const body = Buffer.from(`${JSON.stringify(data)}\n`, 'utf8');
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': body.length,
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    ...headers
+  });
+  res.end(res.req?.method === 'HEAD' ? undefined : body);
+}
+
+function readJsonBody(req, limit = MAX_JSON_BODY) {
+  return new Promise((resolve) => {
+    const chunks = [];
+    let size = 0;
+    let settled = false;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      resolve(result);
+    };
+    req.on('data', (chunk) => {
+      if (settled) return;
+      size += chunk.length;
+      if (size > limit) {
+        finish({ error: { status: 413, message: '请求体过大' } });
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      if (settled) return;
+      const text = Buffer.concat(chunks).toString('utf8').trim();
+      if (text === '') {
+        finish({ value: {} });
+        return;
+      }
+      let value;
+      try {
+        value = JSON.parse(text);
+      } catch {
+        finish({ error: { status: 400, message: '请求体不是有效的 JSON' } });
+        return;
+      }
+      if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        finish({ error: { status: 400, message: '请求体必须是 JSON 对象' } });
+        return;
+      }
+      finish({ value });
+    });
+    req.on('error', () => finish({ error: { status: 400, message: '读取请求体失败' } }));
+  });
+}
+
 async function readPublicFile(filePath) {
   return fs.readFile(filePath);
 }
@@ -73,12 +137,85 @@ function safeSrcPath(decodedPath) {
   return resolved;
 }
 
-async function handleRequest(req, res) {
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    sendText(res, 405, 'Method Not Allowed', { Allow: 'GET, HEAD' });
+/* ------------------------------------------------------------------ */
+/* JSON API：设置与最佳成绩（SQLite）                                   */
+/* ------------------------------------------------------------------ */
+
+function handleStoreError(res, error, label, fallbackMessage) {
+  if (error instanceof SettingsError && error.code === 'INVALID_INPUT') {
+    sendJson(res, 400, { error: error.message, code: error.code });
     return;
   }
+  process.stderr.write(`[jsygames] ${label} error: ${error?.stack ?? error}\n`);
+  if (!res.headersSent) sendJson(res, 500, { error: fallbackMessage });
+  else res.end();
+}
 
+async function handleApi(req, res, pathname) {
+  try {
+    if (pathname === '/api/settings') {
+      if (req.method === 'GET' || req.method === 'HEAD') {
+        sendJson(res, 200, await getSettings());
+        return;
+      }
+      if (req.method === 'PUT') {
+        const body = await readJsonBody(req);
+        if (body.error) {
+          sendJson(res, body.error.status, { error: body.error.message });
+          return;
+        }
+        try {
+          sendJson(res, 200, await saveSettings(body.value));
+        } catch (error) {
+          handleStoreError(res, error, 'settings', '设置保存失败');
+        }
+        return;
+      }
+      sendJson(res, 405, { error: 'Method Not Allowed' }, { Allow: 'GET, HEAD, PUT' });
+      return;
+    }
+
+    if (pathname === '/api/quiz-best') {
+      if (req.method === 'GET' || req.method === 'HEAD') {
+        sendJson(res, 200, await getQuizBestMap());
+        return;
+      }
+      if (req.method === 'PUT') {
+        const body = await readJsonBody(req);
+        if (body.error) {
+          sendJson(res, body.error.status, { error: body.error.message });
+          return;
+        }
+        try {
+          const result = await recordQuizBest({
+            subject: body.value.subject,
+            grade: body.value.grade,
+            correct: body.value.correct,
+            total: body.value.total
+          });
+          sendJson(res, 200, result);
+        } catch (error) {
+          handleStoreError(res, error, 'quiz-best', '成绩保存失败');
+        }
+        return;
+      }
+      sendJson(res, 405, { error: 'Method Not Allowed' }, { Allow: 'GET, HEAD, PUT' });
+      return;
+    }
+
+    sendJson(res, 404, { error: 'Not Found' });
+  } catch (error) {
+    process.stderr.write(`[jsygames] api fatal error: ${error?.stack ?? error}\n`);
+    if (!res.headersSent) sendJson(res, 500, { error: 'Internal Server Error' });
+    else res.end();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 静态文件与只读题库 JSON                                              */
+/* ------------------------------------------------------------------ */
+
+async function handleRequest(req, res) {
   let pathname;
   let decoded;
   try {
@@ -87,6 +224,16 @@ async function handleRequest(req, res) {
     decoded = decodeURIComponent(pathname);
   } catch {
     sendText(res, 400, 'Bad Request');
+    return;
+  }
+
+  if (pathname === '/api/settings' || pathname === '/api/quiz-best') {
+    await handleApi(req, res, pathname);
+    return;
+  }
+
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    sendText(res, 405, 'Method Not Allowed', { Allow: 'GET, HEAD' });
     return;
   }
 
@@ -99,11 +246,22 @@ async function handleRequest(req, res) {
   let cacheControl = 'no-cache';
 
   try {
+    // 网页端只读视图：由 SQLite 实时生成，保持旧路径不变。
+    if (decoded === '/data/questions.json') {
+      const bank = await readBank();
+      const data = Buffer.from(`${JSON.stringify(bank, null, 2)}\n`, 'utf8');
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Length': data.length,
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff'
+      });
+      res.end(req.method === 'HEAD' ? undefined : data);
+      return;
+    }
+
     if (PUBLIC_FILES.has(pathname)) {
       filePath = path.join(ROOT, PUBLIC_FILES.get(pathname));
-    } else if (decoded === '/data/questions.json') {
-      filePath = resolveBankPath();
-      cacheControl = 'no-store';
     } else {
       filePath = safeSrcPath(decoded);
       if (!filePath) {
