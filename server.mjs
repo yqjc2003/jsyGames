@@ -16,6 +16,13 @@ import {
   recordQuizBest,
   saveSettings
 } from './lib/settings-store.mjs';
+import {
+  GameStateError,
+  MAX_STATE_BYTES,
+  getGameState,
+  saveGameState,
+  validateGameId
+} from './lib/game-state-store.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const SRC_ROOT = path.join(ROOT, 'src');
@@ -142,7 +149,7 @@ function safeSrcPath(decodedPath) {
 /* ------------------------------------------------------------------ */
 
 function handleStoreError(res, error, label, fallbackMessage) {
-  if (error instanceof SettingsError && error.code === 'INVALID_INPUT') {
+  if ((error instanceof SettingsError || error instanceof GameStateError) && error.code === 'INVALID_INPUT') {
     sendJson(res, 400, { error: error.message, code: error.code });
     return;
   }
@@ -203,6 +210,35 @@ async function handleApi(req, res, pathname) {
       return;
     }
 
+    if (pathname.startsWith('/api/game-state/')) {
+      let game;
+      try {
+        game = validateGameId(decodeURIComponent(pathname.slice('/api/game-state/'.length)));
+      } catch {
+        sendJson(res, 404, { error: '未知的游戏' });
+        return;
+      }
+      if (req.method === 'GET' || req.method === 'HEAD') {
+        sendJson(res, 200, await getGameState(game));
+        return;
+      }
+      if (req.method === 'PUT') {
+        const body = await readJsonBody(req, MAX_STATE_BYTES + 4096);
+        if (body.error) {
+          sendJson(res, body.error.status, { error: body.error.message });
+          return;
+        }
+        try {
+          sendJson(res, 200, await saveGameState(game, body.value));
+        } catch (error) {
+          handleStoreError(res, error, 'game-state', '游戏进度保存失败');
+        }
+        return;
+      }
+      sendJson(res, 405, { error: 'Method Not Allowed' }, { Allow: 'GET, HEAD, PUT' });
+      return;
+    }
+
     sendJson(res, 404, { error: 'Not Found' });
   } catch (error) {
     process.stderr.write(`[jsygames] api fatal error: ${error?.stack ?? error}\n`);
@@ -227,7 +263,7 @@ async function handleRequest(req, res) {
     return;
   }
 
-  if (pathname === '/api/settings' || pathname === '/api/quiz-best') {
+  if (pathname === '/api/settings' || pathname === '/api/quiz-best' || pathname.startsWith('/api/game-state/')) {
     await handleApi(req, res, pathname);
     return;
   }

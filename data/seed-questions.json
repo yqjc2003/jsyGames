@@ -1,13 +1,18 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28T06:00:00.000Z",
+  "updatedAt": "2026-12-28T07:55:40.125Z",
   "questions": [
     {
       "id": "chinese-g3-001",
       "subject": "chinese",
       "grade": 3,
       "stem": "下列词语中，没有错别字的一项是？",
-      "options": ["一鼓作气", "迫不急待", "变本加利", "走头无路"],
+      "options": [
+        "一鼓作气",
+        "迫不急待",
+        "变本加利",
+        "走头无路"
+      ],
       "answer": 0,
       "explain": "“一鼓作气”写法正确；其余应写作“迫不及待”“变本加厉”“走投无路”。"
     },
@@ -16,7 +21,12 @@
       "subject": "chinese",
       "grade": 3,
       "stem": "“蜻蜓”两个字都带有“虫”字旁，这说明它们最可能与什么有关？",
-      "options": ["昆虫", "鸟类", "水生植物", "天气现象"],
+      "options": [
+        "昆虫",
+        "鸟类",
+        "水生植物",
+        "天气现象"
+      ],
       "answer": 0,
       "explain": "“虫”字旁的字大多与昆虫等小动物有关。"
     },
@@ -25,7 +35,12 @@
       "subject": "chinese",
       "grade": 3,
       "stem": "古诗“停车坐爱枫林晚”中，“坐”的意思是？",
-      "options": ["坐下", "因为", "座位", "乘坐"],
+      "options": [
+        "坐下",
+        "因为",
+        "座位",
+        "乘坐"
+      ],
       "answer": 1,
       "explain": "诗句出自杜牧《山行》，“坐”在这里是“因为”的意思。"
     },
@@ -34,7 +49,12 @@
       "subject": "chinese",
       "grade": 3,
       "stem": "“弯弯的月亮像一只小船。”这句话用了哪种修辞手法？",
-      "options": ["拟人", "比喻", "夸张", "反问"],
+      "options": [
+        "拟人",
+        "比喻",
+        "夸张",
+        "反问"
+      ],
       "answer": 1,
       "explain": "句子把“月亮”比作“小船”，用了比喻。"
     },
@@ -43,7 +63,12 @@
       "subject": "chinese",
       "grade": 3,
       "stem": "下列词语中，哪一组是近义词？",
-      "options": ["宽阔—狭窄", "偶尔—经常", "认真—仔细", "明亮—昏暗"],
+      "options": [
+        "宽阔—狭窄",
+        "偶尔—经常",
+        "认真—仔细",
+        "明亮—昏暗"
+      ],
       "answer": 2,
       "explain": "“认真”和“仔细”意思相近；其他三组都是反义词。"
     },
@@ -52,7 +77,12 @@
       "subject": "chinese",
       "grade": 3,
       "stem": "成语“胸有成竹”原来形容的是什么？",
-      "options": ["画家画竹前心里已有竹子的样子", "将军打仗前胸中藏着竹子", "小朋友背着竹子上学", "木匠用竹子做家具"],
+      "options": [
+        "画家画竹前心里已有竹子的样子",
+        "将军打仗前胸中藏着竹子",
+        "小朋友背着竹子上学",
+        "木匠用竹子做家具"
+      ],
       "answer": 0,
       "explain": "原指画竹前心中已有竹子的形象，后来比喻做事之前已经有把握。"
     },
@@ -61,7 +91,12 @@
       "subject": "chinese",
       "grade": 3,
       "stem": "下列句子中，标点符号使用正确的一项是？",
-      "options": ["“你今天怎么啦”？妈妈问。", "“你今天怎么啦？”妈妈问。", "“你今天怎么啦。”妈妈问？", "你今天怎么啦？妈妈问。"],
+      "options": [
+        "“你今天怎么啦”？妈妈问。",
+        "“你今天怎么啦？”妈妈问。",
+        "“你今天怎么啦。”妈妈问？",
+        "你今天怎么啦？妈妈问。"
+      ],
       "answer": 1,
       "explain": "直接引用的话要放在引号里，问号也应放在引号内。"
     },
@@ -70,7 +105,12 @@
       "subject": "chinese",
       "grade": 3,
       "stem": "“一年之计在于春”的下一句是？",
-      "options": ["一日之计在于晨", "一生之计在于勤", "一寸光阴一寸金", "春江水暖鸭先知"],
+      "options": [
+        "一日之计在于晨",
+        "一生之计在于勤",
+        "一寸光阴一寸金",
+        "春江水暖鸭先知"
+      ],
       "answer": 0,
       "explain": "完整句子是“一年之计在于春，一日之计在于晨”。"
     },
@@ -79,7 +119,12 @@
       "subject": "chinese",
       "grade": 3,
       "stem": "下面哪个字的读音是后鼻音？",
-      "options": ["金（jīn）", "京（jīng）", "心（xīn）", "林（lín）"],
+      "options": [
+        "金（jīn）",
+        "京（jīng）",
+        "心（xīn）",
+        "林（lín）"
+      ],
       "answer": 1,
       "explain": "“京”读 jīng，韵母 ing 是后鼻音；其余三个字的韵母都是前鼻音 in。"
     },
@@ -88,7 +133,12 @@
       "subject": "chinese",
       "grade": 3,
       "stem": "“他跑得像一阵风。”这句话把“他跑得飞快”比作了什么？",
-      "options": ["风", "一阵风", "跑", "他"],
+      "options": [
+        "风",
+        "一阵风",
+        "跑",
+        "他"
+      ],
       "answer": 1,
       "explain": "句子用“一阵风”来形容他跑得非常快。"
     },
@@ -97,7 +147,12 @@
       "subject": "chinese",
       "grade": 3,
       "stem": "读句子“秋天的雨，是一把钥匙。”这句话把秋雨比作什么？",
-      "options": ["钥匙", "秋天", "雨伞", "大门"],
+      "options": [
+        "钥匙",
+        "秋天",
+        "雨伞",
+        "大门"
+      ],
       "answer": 0,
       "explain": "句子把“秋雨”比作“一把钥匙”，写出了秋雨带来秋天变化的作用。"
     },
@@ -106,7 +161,12 @@
       "subject": "chinese",
       "grade": 3,
       "stem": "下列词语按感情色彩分类，哪一个与其他三个不同？",
-      "options": ["兴高采烈", "眉开眼笑", "垂头丧气", "欢天喜地"],
+      "options": [
+        "兴高采烈",
+        "眉开眼笑",
+        "垂头丧气",
+        "欢天喜地"
+      ],
       "answer": 2,
       "explain": "“垂头丧气”表示沮丧，其他三个词语都表示高兴。"
     },
@@ -115,7 +175,12 @@
       "subject": "chinese",
       "grade": 1,
       "stem": "“大”的反义词是哪个字？",
-      "options": ["小", "多", "高", "白"],
+      "options": [
+        "小",
+        "多",
+        "高",
+        "白"
+      ],
       "answer": 0,
       "explain": "“大”和“小”是一对反义词。"
     },
@@ -124,7 +189,12 @@
       "subject": "chinese",
       "grade": 1,
       "stem": "“花”的拼音是？",
-      "options": ["huā", "huá", "huǎ", "huà"],
+      "options": [
+        "huā",
+        "huá",
+        "huǎ",
+        "huà"
+      ],
       "answer": 0,
       "explain": "“花”读第一声，拼音是 huā。"
     },
@@ -133,7 +203,12 @@
       "subject": "chinese",
       "grade": 2,
       "stem": "古诗“春眠不觉晓”的作者是？",
-      "options": ["李白", "杜甫", "孟浩然", "白居易"],
+      "options": [
+        "李白",
+        "杜甫",
+        "孟浩然",
+        "白居易"
+      ],
       "answer": 2,
       "explain": "“春眠不觉晓”出自孟浩然的《春晓》。"
     },
@@ -142,7 +217,12 @@
       "subject": "chinese",
       "grade": 2,
       "stem": "下列哪个词语是描写春天的？",
-      "options": ["白雪皑皑", "烈日炎炎", "万物复苏", "秋高气爽"],
+      "options": [
+        "白雪皑皑",
+        "烈日炎炎",
+        "万物复苏",
+        "秋高气爽"
+      ],
       "answer": 2,
       "explain": "“万物复苏”描写春天万物重新焕发生机。"
     },
@@ -151,7 +231,12 @@
       "subject": "chinese",
       "grade": 4,
       "stem": "“不积跬步，无以至千里”中，“跬步”指的是？",
-      "options": ["半步", "一步", "十步", "一百步"],
+      "options": [
+        "半步",
+        "一步",
+        "十步",
+        "一百步"
+      ],
       "answer": 0,
       "explain": "“跬步”指半步，这句话比喻要重视一点一滴的积累。"
     },
@@ -160,7 +245,12 @@
       "subject": "chinese",
       "grade": 4,
       "stem": "“三顾茅庐”讲的是谁去拜访诸葛亮的故事？",
-      "options": ["曹操", "刘备", "孙权", "关羽"],
+      "options": [
+        "曹操",
+        "刘备",
+        "孙权",
+        "关羽"
+      ],
       "answer": 1,
       "explain": "“三顾茅庐”讲的是刘备三次到草庐拜访诸葛亮的故事。"
     },
@@ -169,7 +259,12 @@
       "subject": "chinese",
       "grade": 5,
       "stem": "“横看成岭侧成峰，远近高低各不同”写的是哪座山？",
-      "options": ["泰山", "华山", "庐山", "黄山"],
+      "options": [
+        "泰山",
+        "华山",
+        "庐山",
+        "黄山"
+      ],
       "answer": 2,
       "explain": "诗句出自苏轼的《题西林壁》，写的是庐山。"
     },
@@ -178,7 +273,12 @@
       "subject": "chinese",
       "grade": 6,
       "stem": "下列句子中，没有语病的一项是？",
-      "options": ["我们要养成讲卫生。", "我们要养成讲卫生的好习惯。", "他大约十岁左右。", "通过这次活动，使我明白了团结的重要。"],
+      "options": [
+        "我们要养成讲卫生。",
+        "我们要养成讲卫生的好习惯。",
+        "他大约十岁左右。",
+        "通过这次活动，使我明白了团结的重要。"
+      ],
       "answer": 1,
       "explain": "第一句缺少宾语，应补上“的好习惯”；第三句“大约”和“左右”重复；第四句缺少主语。"
     },
@@ -187,7 +287,12 @@
       "subject": "math",
       "grade": 3,
       "stem": "24 × 3 = ?",
-      "options": ["62", "72", "82", "69"],
+      "options": [
+        "62",
+        "72",
+        "82",
+        "69"
+      ],
       "answer": 1,
       "explain": "20×3=60，4×3=12，60+12=72。"
     },
@@ -196,7 +301,12 @@
       "subject": "math",
       "grade": 3,
       "stem": "96 ÷ 4 = ?",
-      "options": ["22", "24", "26", "32"],
+      "options": [
+        "22",
+        "24",
+        "26",
+        "32"
+      ],
       "answer": 1,
       "explain": "因为 4×24=96，所以 96÷4=24。"
     },
@@ -205,7 +315,12 @@
       "subject": "math",
       "grade": 3,
       "stem": "一个长方形长 8 厘米、宽 5 厘米，它的周长是多少？",
-      "options": ["13 厘米", "26 厘米", "40 厘米", "18 厘米"],
+      "options": [
+        "13 厘米",
+        "26 厘米",
+        "40 厘米",
+        "18 厘米"
+      ],
       "answer": 1,
       "explain": "长方形周长 =（长+宽）×2 =（8+5）×2 = 26 厘米。"
     },
@@ -214,7 +329,12 @@
       "subject": "math",
       "grade": 3,
       "stem": "小明有 3 盒铅笔，每盒 12 支，送给同学 8 支后，还剩多少支？",
-      "options": ["28 支", "36 支", "44 支", "26 支"],
+      "options": [
+        "28 支",
+        "36 支",
+        "44 支",
+        "26 支"
+      ],
       "answer": 0,
       "explain": "3×12=36 支，36−8=28 支。"
     },
@@ -223,7 +343,12 @@
       "subject": "math",
       "grade": 3,
       "stem": "702 − 398 的差最接近下面哪个数？",
-      "options": ["200", "300", "400", "500"],
+      "options": [
+        "200",
+        "300",
+        "400",
+        "500"
+      ],
       "answer": 1,
       "explain": "702−398=304，最接近 300。"
     },
@@ -232,7 +357,12 @@
       "subject": "math",
       "grade": 3,
       "stem": "下面哪个分数表示“把一个蛋糕平均分成 4 份，取其中 1 份”？",
-      "options": ["1/4", "4/1", "1/3", "3/4"],
+      "options": [
+        "1/4",
+        "4/1",
+        "1/3",
+        "3/4"
+      ],
       "answer": 0,
       "explain": "平均分成 4 份，每份是四分之一，写作 1/4。"
     },
@@ -241,7 +371,12 @@
       "subject": "math",
       "grade": 3,
       "stem": "1 米等于多少厘米？",
-      "options": ["10 厘米", "100 厘米", "1000 厘米", "50 厘米"],
+      "options": [
+        "10 厘米",
+        "100 厘米",
+        "1000 厘米",
+        "50 厘米"
+      ],
       "answer": 1,
       "explain": "1 米 = 100 厘米。"
     },
@@ -250,7 +385,12 @@
       "subject": "math",
       "grade": 3,
       "stem": "钟面上分针从 12 走到 3，经过了多少分钟？",
-      "options": ["3 分钟", "12 分钟", "15 分钟", "30 分钟"],
+      "options": [
+        "3 分钟",
+        "12 分钟",
+        "15 分钟",
+        "30 分钟"
+      ],
       "answer": 2,
       "explain": "分针走 1 个大格是 5 分钟，从 12 到 3 走了 3 个大格，共 15 分钟。"
     },
@@ -259,7 +399,12 @@
       "subject": "math",
       "grade": 3,
       "stem": "估算：39 × 5 的结果最接近下面哪个数？",
-      "options": ["150", "200", "250", "100"],
+      "options": [
+        "150",
+        "200",
+        "250",
+        "100"
+      ],
       "answer": 1,
       "explain": "把 39 看作 40，40×5=200，所以结果最接近 200。"
     },
@@ -268,7 +413,12 @@
       "subject": "math",
       "grade": 3,
       "stem": "一个数除以 6，商是 7，余数是 2，这个数是多少？",
-      "options": ["40", "42", "44", "46"],
+      "options": [
+        "40",
+        "42",
+        "44",
+        "46"
+      ],
       "answer": 2,
       "explain": "被除数 = 除数×商+余数 = 6×7+2 = 44。"
     },
@@ -277,7 +427,12 @@
       "subject": "math",
       "grade": 3,
       "stem": "用 0、2、5 三张数字卡片组成的三位数中，最大的是？",
-      "options": ["520", "502", "250", "205"],
+      "options": [
+        "520",
+        "502",
+        "250",
+        "205"
+      ],
       "answer": 0,
       "explain": "把最大的数字放在百位、第二大的放在十位、最小的放在个位，得到 520。"
     },
@@ -286,7 +441,12 @@
       "subject": "math",
       "grade": 3,
       "stem": "一节课 40 分钟，课间休息 10 分钟。从 8:30 开始上第一节课，第二节课什么时候开始？",
-      "options": ["9:00", "9:10", "9:20", "9:30"],
+      "options": [
+        "9:00",
+        "9:10",
+        "9:20",
+        "9:30"
+      ],
       "answer": 2,
       "explain": "8:30 过 40 分钟是 9:10，再休息 10 分钟，9:20 开始第二节课。"
     },
@@ -295,7 +455,12 @@
       "subject": "math",
       "grade": 1,
       "stem": "7 + 5 = ?",
-      "options": ["10", "11", "12", "13"],
+      "options": [
+        "10",
+        "11",
+        "12",
+        "13"
+      ],
       "answer": 2,
       "explain": "7 再加 3 就是 10，还剩 2，所以 7+5=12。"
     },
@@ -304,7 +469,12 @@
       "subject": "math",
       "grade": 1,
       "stem": "从 1 数到 20，一共数了多少个数？",
-      "options": ["19 个", "20 个", "21 个", "18 个"],
+      "options": [
+        "19 个",
+        "20 个",
+        "21 个",
+        "18 个"
+      ],
       "answer": 1,
       "explain": "从 1 到 20，每个整数数一次，一共 20 个数。"
     },
@@ -313,7 +483,12 @@
       "subject": "math",
       "grade": 2,
       "stem": "6 × 7 = ?",
-      "options": ["36", "40", "42", "48"],
+      "options": [
+        "36",
+        "40",
+        "42",
+        "48"
+      ],
       "answer": 2,
       "explain": "六七四十二，6×7=42。"
     },
@@ -322,7 +497,12 @@
       "subject": "math",
       "grade": 2,
       "stem": "36 个苹果平均分给 6 个小朋友，每人分几个？",
-      "options": ["5 个", "6 个", "7 个", "8 个"],
+      "options": [
+        "5 个",
+        "6 个",
+        "7 个",
+        "8 个"
+      ],
       "answer": 1,
       "explain": "36÷6=6，每人分 6 个。"
     },
@@ -331,7 +511,12 @@
       "subject": "math",
       "grade": 4,
       "stem": "125 × 8 = ?",
-      "options": ["800", "1000", "1200", "900"],
+      "options": [
+        "800",
+        "1000",
+        "1200",
+        "900"
+      ],
       "answer": 1,
       "explain": "125×8 = 1000。"
     },
@@ -340,7 +525,12 @@
       "subject": "math",
       "grade": 4,
       "stem": "一个三角形中，两个角分别是 50° 和 60°，第三个角是多少度？",
-      "options": ["60°", "70°", "80°", "90°"],
+      "options": [
+        "60°",
+        "70°",
+        "80°",
+        "90°"
+      ],
       "answer": 1,
       "explain": "三角形内角和是 180°，180°−50°−60°=70°。"
     },
@@ -349,7 +539,12 @@
       "subject": "math",
       "grade": 5,
       "stem": "0.6 × 0.5 = ?",
-      "options": ["0.3", "0.03", "3", "0.11"],
+      "options": [
+        "0.3",
+        "0.03",
+        "3",
+        "0.11"
+      ],
       "answer": 0,
       "explain": "6×5=30，两个因数一共有两位小数，积是 0.30，也就是 0.3。"
     },
@@ -358,7 +553,12 @@
       "subject": "math",
       "grade": 6,
       "stem": "一个圆的直径是 10 厘米，它的半径是多少厘米？",
-      "options": ["2.5 厘米", "5 厘米", "10 厘米", "20 厘米"],
+      "options": [
+        "2.5 厘米",
+        "5 厘米",
+        "10 厘米",
+        "20 厘米"
+      ],
       "answer": 1,
       "explain": "半径是直径的一半，10÷2=5 厘米。"
     },
@@ -367,7 +567,12 @@
       "subject": "english",
       "grade": 3,
       "stem": "Which word means “苹果”?",
-      "options": ["apple", "banana", "orange", "pear"],
+      "options": [
+        "apple",
+        "banana",
+        "orange",
+        "pear"
+      ],
       "answer": 0,
       "explain": "apple 是“苹果”，banana 是“香蕉”，orange 是“橙子”，pear 是“梨”。"
     },
@@ -376,7 +581,12 @@
       "subject": "english",
       "grade": 3,
       "stem": "Choose the correct word: “I ___ a student.”",
-      "options": ["am", "is", "are", "be"],
+      "options": [
+        "am",
+        "is",
+        "are",
+        "be"
+      ],
       "answer": 0,
       "explain": "主语是 I，be 动词用 am。"
     },
@@ -385,7 +595,12 @@
       "subject": "english",
       "grade": 3,
       "stem": "What is “书包” in English?",
-      "options": ["schoolbag", "book", "desk", "pen"],
+      "options": [
+        "schoolbag",
+        "book",
+        "desk",
+        "pen"
+      ],
       "answer": 0,
       "explain": "schoolbag 是“书包”；book 是“书”，desk 是“书桌”，pen 是“钢笔”。"
     },
@@ -394,7 +609,12 @@
       "subject": "english",
       "grade": 3,
       "stem": "“cat”的复数形式是？",
-      "options": ["cat", "cats", "cates", "caties"],
+      "options": [
+        "cat",
+        "cats",
+        "cates",
+        "caties"
+      ],
       "answer": 1,
       "explain": "一般名词变复数直接在词尾加 -s，cat → cats。"
     },
@@ -403,7 +623,12 @@
       "subject": "english",
       "grade": 3,
       "stem": "— How old are you? — ___ nine.",
-      "options": ["I'm", "My", "Me", "I"],
+      "options": [
+        "I'm",
+        "My",
+        "Me",
+        "I"
+      ],
       "answer": 0,
       "explain": "回答年龄用“I'm + 数字”，I'm nine. 意思是“我九岁”。"
     },
@@ -412,7 +637,12 @@
       "subject": "english",
       "grade": 3,
       "stem": "Which one is a color?",
-      "options": ["red", "dog", "run", "egg"],
+      "options": [
+        "red",
+        "dog",
+        "run",
+        "egg"
+      ],
       "answer": 0,
       "explain": "red 是“红色”，其他三个词分别是“狗”“跑”“鸡蛋”。"
     },
@@ -421,7 +651,12 @@
       "subject": "english",
       "grade": 3,
       "stem": "“Good morning”的意思是？",
-      "options": ["早上好", "下午好", "晚安", "再见"],
+      "options": [
+        "早上好",
+        "下午好",
+        "晚安",
+        "再见"
+      ],
       "answer": 0,
       "explain": "Good morning 用于上午见面时打招呼，意思是“早上好”。"
     },
@@ -430,7 +665,12 @@
       "subject": "english",
       "grade": 3,
       "stem": "Choose the correct word: “She ___ my sister.”",
-      "options": ["is", "are", "am", "be"],
+      "options": [
+        "is",
+        "are",
+        "am",
+        "be"
+      ],
       "answer": 0,
       "explain": "主语 She 是第三人称单数，be 动词用 is。"
     },
@@ -439,7 +679,12 @@
       "subject": "english",
       "grade": 3,
       "stem": "What is the opposite of “big”?",
-      "options": ["small", "tall", "long", "new"],
+      "options": [
+        "small",
+        "tall",
+        "long",
+        "new"
+      ],
       "answer": 0,
       "explain": "big 是“大的”，它的反义词是 small“小的”。"
     },
@@ -448,7 +693,12 @@
       "subject": "english",
       "grade": 3,
       "stem": "— What's this? — ___ a pencil.",
-      "options": ["This is", "It's", "I'm", "They're"],
+      "options": [
+        "This is",
+        "It's",
+        "I'm",
+        "They're"
+      ],
       "answer": 1,
       "explain": "回答 What's this? 时，常用 It's... 表示“它是……”。"
     },
@@ -457,7 +707,12 @@
       "subject": "english",
       "grade": 3,
       "stem": "“I like ___.” 下面哪个选项语法正确？",
-      "options": ["bananas", "banana s", "a bananas", "bananases"],
+      "options": [
+        "bananas",
+        "banana s",
+        "a bananas",
+        "bananases"
+      ],
       "answer": 0,
       "explain": "表示喜欢某一类水果时，可数名词常用复数形式，banana 的复数是 bananas。"
     },
@@ -466,7 +721,12 @@
       "subject": "english",
       "grade": 3,
       "stem": "“Sunday”是星期几？",
-      "options": ["星期一", "星期五", "星期六", "星期日"],
+      "options": [
+        "星期一",
+        "星期五",
+        "星期六",
+        "星期日"
+      ],
       "answer": 3,
       "explain": "Sunday 是星期日；星期一至星期六分别是 Monday、Tuesday、Wednesday、Thursday、Friday、Saturday。"
     },
@@ -475,7 +735,12 @@
       "subject": "english",
       "grade": 1,
       "stem": "“Hello!”的意思是？",
-      "options": ["你好", "再见", "谢谢", "对不起"],
+      "options": [
+        "你好",
+        "再见",
+        "谢谢",
+        "对不起"
+      ],
       "answer": 0,
       "explain": "Hello 是见面时常用的问候语，意思是“你好”。"
     },
@@ -484,7 +749,12 @@
       "subject": "english",
       "grade": 1,
       "stem": "Which letter comes after “A”?",
-      "options": ["B", "C", "D", "E"],
+      "options": [
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
       "answer": 0,
       "explain": "英文字母表的顺序是 A、B、C、D、E……，A 后面是 B。"
     },
@@ -493,7 +763,12 @@
       "subject": "english",
       "grade": 2,
       "stem": "“book”的意思是？",
-      "options": ["书", "笔", "桌子", "椅子"],
+      "options": [
+        "书",
+        "笔",
+        "桌子",
+        "椅子"
+      ],
       "answer": 0,
       "explain": "book 是“书”；pen 是“笔”，desk 是“书桌”，chair 是“椅子”。"
     },
@@ -502,7 +777,12 @@
       "subject": "english",
       "grade": 2,
       "stem": "— How are you? — ___",
-      "options": ["I'm fine, thank you.", "I'm nine.", "My name is Amy.", "It's a cat."],
+      "options": [
+        "I'm fine, thank you.",
+        "I'm nine.",
+        "My name is Amy.",
+        "It's a cat."
+      ],
       "answer": 0,
       "explain": "How are you? 是问候对方“你好吗？”，可以回答 I'm fine, thank you."
     },
@@ -511,7 +791,12 @@
       "subject": "english",
       "grade": 4,
       "stem": "Choose the correct word: “There ___ two books on the desk.”",
-      "options": ["is", "are", "am", "be"],
+      "options": [
+        "is",
+        "are",
+        "am",
+        "be"
+      ],
       "answer": 1,
       "explain": "主语 two books 是复数，there be 句型中 be 动词用 are。"
     },
@@ -520,7 +805,12 @@
       "subject": "english",
       "grade": 4,
       "stem": "What is the past tense of “go”?",
-      "options": ["go", "goed", "went", "gone"],
+      "options": [
+        "go",
+        "goed",
+        "went",
+        "gone"
+      ],
       "answer": 2,
       "explain": "go 的过去式是 went；gone 是过去分词。"
     },
@@ -529,7 +819,12 @@
       "subject": "english",
       "grade": 5,
       "stem": "Choose the correct word: “He ___ football every Sunday.”",
-      "options": ["play", "plays", "playing", "played"],
+      "options": [
+        "play",
+        "plays",
+        "playing",
+        "played"
+      ],
       "answer": 1,
       "explain": "every Sunday 表示经常发生的动作，用一般现在时；主语 He 是第三人称单数，动词用 plays。"
     },
@@ -538,9 +833,1512 @@
       "subject": "english",
       "grade": 6,
       "stem": "Choose the correct word: “If it ___ tomorrow, we will stay at home.”",
-      "options": ["rain", "rains", "will rain", "rained"],
+      "options": [
+        "rain",
+        "rains",
+        "will rain",
+        "rained"
+      ],
       "answer": 1,
       "explain": "if 引导的条件状语从句，主句用一般将来时，从句用一般现在时；it 是第三人称单数，用 rains。"
+    },
+    {
+      "id": "chinese-g3-013",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“远上寒山石径斜，白云生处有人家”出自哪首诗？",
+      "options": [
+        "《山行》",
+        "《望天门山》",
+        "《赠刘景文》",
+        "《夜书所见》"
+      ],
+      "answer": 0,
+      "explain": "出自唐代杜牧的《山行》。"
+    },
+    {
+      "id": "chinese-g3-014",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“停车坐爱枫林晚”的下一句是？",
+      "options": [
+        "霜叶红于二月花",
+        "白云生处有人家",
+        "菊残犹有傲霜枝",
+        "萧萧梧叶送寒声"
+      ],
+      "answer": 0,
+      "explain": "《山行》全诗后两句是“停车坐爱枫林晚，霜叶红于二月花”。"
+    },
+    {
+      "id": "chinese-g3-015",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“荷尽已无擎雨盖，菊残犹有傲霜枝”描写的是哪个季节的景色？",
+      "options": [
+        "春天",
+        "夏天",
+        "秋天",
+        "冬天"
+      ],
+      "answer": 2,
+      "explain": "出自苏轼《赠刘景文》，写的是深秋景色。"
+    },
+    {
+      "id": "chinese-g3-016",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“长大”的“长”应读作？",
+      "options": [
+        "cháng",
+        "zhǎng",
+        "chàng",
+        "zǎng"
+      ],
+      "answer": 1,
+      "explain": "“长大、生长”的“长”读 zhǎng；“长短、长江”的“长”读 cháng。"
+    },
+    {
+      "id": "chinese-g3-017",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "下面哪个词中“行”读 háng？",
+      "options": [
+        "行走",
+        "人行道",
+        "行业",
+        "行人"
+      ],
+      "answer": 2,
+      "explain": "“行业、银行”的“行”读 háng；“行走、行人、人行道”的“行”读 xíng。"
+    },
+    {
+      "id": "chinese-g3-019",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“五光十色”中“色”的意思是？",
+      "options": [
+        "颜色",
+        "景色",
+        "脸色",
+        "品质"
+      ],
+      "answer": 0,
+      "explain": "“五光十色”形容色彩鲜艳、花样繁多，“色”指颜色。"
+    },
+    {
+      "id": "chinese-g3-020",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“一（ ）秋雨一场寒”，括号里应填？",
+      "options": [
+        "场",
+        "条",
+        "只",
+        "朵"
+      ],
+      "answer": 0,
+      "explain": "“一场秋雨一场寒”是谚语，量词用“场”。"
+    },
+    {
+      "id": "chinese-g3-021",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "下面词语搭配恰当的一项是？",
+      "options": [
+        "鲜艳的红旗",
+        "鲜艳的声音",
+        "鲜艳的味道",
+        "鲜艳的脚步"
+      ],
+      "answer": 0,
+      "explain": "“鲜艳”可以形容颜色明亮而好看，搭配“红旗”最恰当。"
+    },
+    {
+      "id": "chinese-g3-022",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“骄傲”的反义词是？",
+      "options": [
+        "谦虚",
+        "自豪",
+        "高傲",
+        "得意"
+      ],
+      "answer": 0,
+      "explain": "“骄傲”与“谦虚”是一对反义词；“自豪、高傲、得意”与它意思相近。"
+    },
+    {
+      "id": "chinese-g3-023",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“著名”的近义词是？",
+      "options": [
+        "有名",
+        "平凡",
+        "普通",
+        "陌生"
+      ],
+      "answer": 0,
+      "explain": "“著名”就是“有名、出名”的意思。"
+    },
+    {
+      "id": "chinese-g3-024",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "选择恰当的关联词：“（ ）明天不下雨，我们（ ）去公园放风筝。”",
+      "options": [
+        "如果……就……",
+        "不但……而且……",
+        "虽然……但是……",
+        "即使……也……"
+      ],
+      "answer": 0,
+      "explain": "前后分句是假设关系，用“如果……就……”最合适。"
+    },
+    {
+      "id": "chinese-g3-025",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“人间四月芳菲尽”的下一句是？",
+      "options": [
+        "山寺桃花始盛开",
+        "霜叶红于二月花",
+        "春江水暖鸭先知",
+        "映日荷花别样红"
+      ],
+      "answer": 0,
+      "explain": "出自白居易《大林寺桃花》：“人间四月芳菲尽，山寺桃花始盛开。”"
+    },
+    {
+      "id": "chinese-g3-026",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“独在异乡为异客，每逢佳节倍思亲”写的是哪个节日？",
+      "options": [
+        "春节",
+        "端午节",
+        "重阳节",
+        "中秋节"
+      ],
+      "answer": 2,
+      "explain": "出自王维《九月九日忆山东兄弟》，九月九日是重阳节。"
+    },
+    {
+      "id": "chinese-g3-027",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "古诗《元日》中的“元日”指的是哪一天？",
+      "options": [
+        "正月初一",
+        "正月十五",
+        "五月初五",
+        "八月十五"
+      ],
+      "answer": 0,
+      "explain": "“元日”指农历正月初一，即春节。"
+    },
+    {
+      "id": "chinese-g3-028",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“迟日江山丽，春风花草香”的作者是？",
+      "options": [
+        "李白",
+        "杜甫",
+        "苏轼",
+        "杜牧"
+      ],
+      "answer": 1,
+      "explain": "出自唐代诗人杜甫的《绝句》。"
+    },
+    {
+      "id": "chinese-g3-029",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "下面哪一句用了拟人的修辞手法？",
+      "options": [
+        "小燕子从南方赶来了。",
+        "弯弯的月亮像一只小船。",
+        "他的眼睛像星星一样亮。",
+        "操场上有很多小朋友。"
+      ],
+      "answer": 0,
+      "explain": "“赶来”把小燕子当作人来写，是拟人；第二、三句是比喻。"
+    },
+    {
+      "id": "chinese-g3-030",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "下面句子没有语病的一项是？",
+      "options": [
+        "我估计他今天一定会来。",
+        "教室里传来了朗朗的读书声。",
+        "秋天的北京是美丽的季节。",
+        "他穿着一件红上衣和一顶蓝帽子。"
+      ],
+      "answer": 1,
+      "explain": "第一句“估计”与“一定”矛盾；第三句应说“北京的秋天是美丽的季节”；第四句“穿”不能搭配“帽子”，应说“戴着一顶蓝帽子”。"
+    },
+    {
+      "id": "chinese-g3-031",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "用部首查字法查“枫”字，应先查哪个部首？",
+      "options": [
+        "木",
+        "风",
+        "几",
+        "枫"
+      ],
+      "answer": 0,
+      "explain": "“枫”是左右结构，左边是“木”字旁，部首是“木”。"
+    },
+    {
+      "id": "chinese-g3-032",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“蜻蜓”的“蜓”部首是什么？",
+      "options": [
+        "虫",
+        "廷",
+        "廴",
+        "壬"
+      ],
+      "answer": 0,
+      "explain": "“蜓”是虫字旁，部首是“虫”，和昆虫有关。"
+    },
+    {
+      "id": "chinese-g3-033",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“接天莲叶无穷碧，映日荷花别样红”描写的是哪个季节？",
+      "options": [
+        "春天",
+        "夏天",
+        "秋天",
+        "冬天"
+      ],
+      "answer": 1,
+      "explain": "诗句写荷花盛开，是夏天的景色。"
+    },
+    {
+      "id": "chinese-g3-034",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“天门中断楚江开，碧水东流至此回”出自李白的哪首诗？",
+      "options": [
+        "《望天门山》",
+        "《望庐山瀑布》",
+        "《早发白帝城》",
+        "《赠汪伦》"
+      ],
+      "answer": 0,
+      "explain": "出自李白《望天门山》。"
+    },
+    {
+      "id": "chinese-g3-035",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“遥知兄弟登高处，遍插茱萸少一人”中“少一人”指的是谁不在？",
+      "options": [
+        "诗人的兄弟",
+        "诗人自己",
+        "诗人的朋友",
+        "诗人的父母"
+      ],
+      "answer": 1,
+      "explain": "王维独自在他乡，想象兄弟们重阳登高时，偏偏少了自己一人。"
+    },
+    {
+      "id": "chinese-g3-036",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "下面全部是描写秋天景物的一组词语是？",
+      "options": [
+        "枫叶、菊花、大雁",
+        "荷花、知了、西瓜",
+        "桃花、柳树、燕子",
+        "雪花、腊梅、冰雹"
+      ],
+      "answer": 0,
+      "explain": "枫叶、菊花、大雁都是秋天常见的景物。"
+    },
+    {
+      "id": "chinese-g3-037",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“（ ）的春天”括号里填哪个词最恰当？",
+      "options": [
+        "生机勃勃",
+        "面红耳赤",
+        "七上八下",
+        "四面八方"
+      ],
+      "answer": 0,
+      "explain": "“生机勃勃”形容充满生命力，与“春天”搭配最恰当。"
+    },
+    {
+      "id": "chinese-g3-038",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“海底的岩石上长着各种各样的珊瑚”中，能替换“各种各样”且意思最接近的词是？",
+      "options": [
+        "各式各样",
+        "一模一样",
+        "寥寥无几",
+        "千篇一律"
+      ],
+      "answer": 0,
+      "explain": "“各式各样”与“各种各样”意思相近；其余三个词意思相反。"
+    },
+    {
+      "id": "chinese-g3-039",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“水光潋滟晴方好，山色空蒙雨亦奇”描写的是哪里的景色？",
+      "options": [
+        "洞庭湖",
+        "西湖",
+        "太湖",
+        "鄱阳湖"
+      ],
+      "answer": 1,
+      "explain": "出自苏轼《饮湖上初晴后雨》，描写的是西湖。"
+    },
+    {
+      "id": "chinese-g3-040",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“欲把西湖比西子”中的“西子”指的是谁？",
+      "options": [
+        "西施",
+        "王昭君",
+        "杨贵妃",
+        "貂蝉"
+      ],
+      "answer": 0,
+      "explain": "“西子”就是春秋时期的美女西施，诗人把西湖比作西施。"
+    },
+    {
+      "id": "chinese-g3-041",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "成语“守株待兔”告诉我们什么道理？",
+      "options": [
+        "不能心存侥幸，妄想不劳而获",
+        "只要耐心等待就一定能成功",
+        "兔子比人跑得快",
+        "种田比打猎更重要"
+      ],
+      "answer": 0,
+      "explain": "“守株待兔”讽刺那些不努力、只想靠运气得到好处的人。"
+    },
+    {
+      "id": "chinese-g3-042",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "成语“亡羊补牢”中“亡”的意思是？",
+      "options": [
+        "死亡",
+        "丢失",
+        "逃跑",
+        "忘记"
+      ],
+      "answer": 1,
+      "explain": "“亡羊补牢”的“亡”是“丢失”的意思：丢了羊赶快修羊圈。"
+    },
+    {
+      "id": "chinese-g3-043",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "成语“画蛇添足”比喻什么？",
+      "options": [
+        "做了多余的事，反而不好",
+        "画画技术高超",
+        "蛇长了脚更可爱",
+        "做事又快又好"
+      ],
+      "answer": 0,
+      "explain": "“画蛇添足”比喻做了多余的事，反而把事情弄糟。"
+    },
+    {
+      "id": "chinese-g3-044",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“小虾在河里游来游去。”其中“游来游去”是 ABAC 式词语，下面哪一个也是这种结构？",
+      "options": [
+        "走来走去",
+        "高高兴兴",
+        "三心二意",
+        "又大又圆"
+      ],
+      "answer": 0,
+      "explain": "“走来走去”和“游来游去”一样，都是 ABAC 式结构。"
+    },
+    {
+      "id": "chinese-g3-045",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“休”字的偏旁是“亻”，它和什么有关？",
+      "options": [
+        "人",
+        "树木",
+        "休息",
+        "身体"
+      ],
+      "answer": 0,
+      "explain": "单人旁“亻”的字大多与人有关，“休”表示人靠在树旁休息。"
+    },
+    {
+      "id": "chinese-g3-046",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "下面哪一组词语是反义词？",
+      "options": [
+        "热闹—冷清",
+        "美丽—漂亮",
+        "高兴—快乐",
+        "著名—有名"
+      ],
+      "answer": 0,
+      "explain": "“热闹”和“冷清”意思相反；其余三组都是近义词。"
+    },
+    {
+      "id": "chinese-g3-047",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "“萧萧梧叶送寒声，江上秋风动客情”表达了诗人怎样的心情？",
+      "options": [
+        "思念家乡",
+        "兴奋激动",
+        "生气愤怒",
+        "轻松愉快"
+      ],
+      "answer": 0,
+      "explain": "出自叶绍翁《夜书所见》，“动客情”写的是游子思念家乡的心情。"
+    },
+    {
+      "id": "chinese-g3-048",
+      "subject": "chinese",
+      "grade": 3,
+      "stem": "课文《铺满金色巴掌的水泥道》中，“金色巴掌”指的是什么？",
+      "options": [
+        "金色的手套",
+        "梧桐树的落叶",
+        "小朋友的手掌",
+        "金黄色的银杏叶"
+      ],
+      "answer": 1,
+      "explain": "课文把落在地上的梧桐树落叶比作“金色的小巴掌”。"
+    },
+    {
+      "id": "math-g3-013",
+      "subject": "math",
+      "grade": 3,
+      "stem": "305 × 4 = ?",
+      "options": [
+        "1220",
+        "1202",
+        "1225",
+        "1210"
+      ],
+      "answer": 0,
+      "explain": "300×4=1200，5×4=20，1200+20=1220。"
+    },
+    {
+      "id": "math-g3-014",
+      "subject": "math",
+      "grade": 3,
+      "stem": "48 ÷ 3 = ?",
+      "options": [
+        "14",
+        "16",
+        "18",
+        "12"
+      ],
+      "answer": 1,
+      "explain": "30÷3=10，18÷3=6，10+6=16。"
+    },
+    {
+      "id": "math-g3-015",
+      "subject": "math",
+      "grade": 3,
+      "stem": "一个正方形的边长是 6 厘米，它的周长是多少？",
+      "options": [
+        "12 厘米",
+        "24 厘米",
+        "36 厘米",
+        "18 厘米"
+      ],
+      "answer": 1,
+      "explain": "正方形周长 = 边长 × 4，6×4=24（厘米）。"
+    },
+    {
+      "id": "math-g3-016",
+      "subject": "math",
+      "grade": 3,
+      "stem": "一个长方形的长是 9 米，宽是 4 米，它的面积是多少平方米？",
+      "options": [
+        "26",
+        "36",
+        "13",
+        "18"
+      ],
+      "answer": 1,
+      "explain": "长方形面积 = 长 × 宽，9×4=36（平方米）。"
+    },
+    {
+      "id": "math-g3-017",
+      "subject": "math",
+      "grade": 3,
+      "stem": "3 吨 = （ ）千克",
+      "options": [
+        "300",
+        "3000",
+        "30",
+        "30000"
+      ],
+      "answer": 1,
+      "explain": "1 吨 = 1000 千克，3 吨 = 3000 千克。"
+    },
+    {
+      "id": "math-g3-018",
+      "subject": "math",
+      "grade": 3,
+      "stem": "2 时 = （ ）分",
+      "options": [
+        "20",
+        "60",
+        "120",
+        "200"
+      ],
+      "answer": 2,
+      "explain": "1 时 = 60 分，2 时 = 120 分。"
+    },
+    {
+      "id": "math-g3-019",
+      "subject": "math",
+      "grade": 3,
+      "stem": "一年中有几个月是 31 天？",
+      "options": [
+        "5 个",
+        "6 个",
+        "7 个",
+        "8 个"
+      ],
+      "answer": 2,
+      "explain": "1、3、5、7、8、10、12 月各有 31 天，共 7 个。"
+    },
+    {
+      "id": "math-g3-020",
+      "subject": "math",
+      "grade": 3,
+      "stem": "2024 年是闰年，这一年的二月有多少天？",
+      "options": [
+        "28 天",
+        "29 天",
+        "30 天",
+        "31 天"
+      ],
+      "answer": 1,
+      "explain": "闰年的二月有 29 天，平年的二月有 28 天。"
+    },
+    {
+      "id": "math-g3-021",
+      "subject": "math",
+      "grade": 3,
+      "stem": "25 × 4 × 3 = ?",
+      "options": [
+        "200",
+        "300",
+        "400",
+        "120"
+      ],
+      "answer": 1,
+      "explain": "先算 25×4=100，再算 100×3=300。"
+    },
+    {
+      "id": "math-g3-022",
+      "subject": "math",
+      "grade": 3,
+      "stem": "估算：298 + 503 大约等于多少？",
+      "options": [
+        "700",
+        "800",
+        "900",
+        "600"
+      ],
+      "answer": 1,
+      "explain": "把 298 看作 300，把 503 看作 500，300+500=800。"
+    },
+    {
+      "id": "math-g3-023",
+      "subject": "math",
+      "grade": 3,
+      "stem": "一个数除以 7，商是 8，余数最大是多少？",
+      "options": [
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "answer": 1,
+      "explain": "余数必须比除数小，除数是 7，所以余数最大是 6。"
+    },
+    {
+      "id": "math-g3-024",
+      "subject": "math",
+      "grade": 3,
+      "stem": "把一根 2 米长的绳子平均剪成 4 段，每段长多少分米？",
+      "options": [
+        "5 分米",
+        "5 厘米",
+        "50 分米",
+        "2 分米"
+      ],
+      "answer": 0,
+      "explain": "2 米 = 20 分米，20÷4=5（分米）。"
+    },
+    {
+      "id": "math-g3-025",
+      "subject": "math",
+      "grade": 3,
+      "stem": "比较大小：1/5 和 1/3 哪个大？",
+      "options": [
+        "1/5 大",
+        "1/3 大",
+        "一样大",
+        "无法比较"
+      ],
+      "answer": 1,
+      "explain": "分子都是 1，分母越小，每份越大，所以 1/3 > 1/5。"
+    },
+    {
+      "id": "math-g3-026",
+      "subject": "math",
+      "grade": 3,
+      "stem": "1 − 2/7 = ?",
+      "options": [
+        "5/7",
+        "2/7",
+        "3/7",
+        "1/7"
+      ],
+      "answer": 0,
+      "explain": "把 1 看成 7/7，7/7 − 2/7 = 5/7。"
+    },
+    {
+      "id": "math-g3-027",
+      "subject": "math",
+      "grade": 3,
+      "stem": "小明 7:45 到校，11:30 放学，他上午在校多长时间？",
+      "options": [
+        "3 小时 45 分",
+        "4 小时 15 分",
+        "3 小时 15 分",
+        "4 小时 45 分"
+      ],
+      "answer": 0,
+      "explain": "7:45 到 11:45 是 4 小时，11:30 比 11:45 早 15 分，所以是 3 小时 45 分。"
+    },
+    {
+      "id": "math-g3-028",
+      "subject": "math",
+      "grade": 3,
+      "stem": "下午 3 时用 24 时计时法表示是？",
+      "options": [
+        "13 时",
+        "15 时",
+        "3 时",
+        "18 时"
+      ],
+      "answer": 1,
+      "explain": "下午的时刻要加 12：3+12=15，即 15 时。"
+    },
+    {
+      "id": "math-g3-029",
+      "subject": "math",
+      "grade": 3,
+      "stem": "小红有 24 张邮票，小明的邮票张数是小红的 3 倍，小明有多少张？",
+      "options": [
+        "27 张",
+        "48 张",
+        "72 张",
+        "8 张"
+      ],
+      "answer": 2,
+      "explain": "求一个数的几倍是多少，用乘法：24×3=72（张）。"
+    },
+    {
+      "id": "math-g3-030",
+      "subject": "math",
+      "grade": 3,
+      "stem": "把 63 个苹果平均分给 9 个小朋友，每人分得几个？",
+      "options": [
+        "6 个",
+        "7 个",
+        "8 个",
+        "9 个"
+      ],
+      "answer": 1,
+      "explain": "63÷9=7（个）。"
+    },
+    {
+      "id": "math-g3-031",
+      "subject": "math",
+      "grade": 3,
+      "stem": "边长为 1 厘米的正方形，面积是多少？",
+      "options": [
+        "1 厘米",
+        "1 平方厘米",
+        "4 平方厘米",
+        "4 厘米"
+      ],
+      "answer": 1,
+      "explain": "边长 1 厘米的正方形面积是 1×1=1（平方厘米）。"
+    },
+    {
+      "id": "math-g3-032",
+      "subject": "math",
+      "grade": 3,
+      "stem": "教室的面积大约是 50（ ）",
+      "options": [
+        "平方厘米",
+        "平方分米",
+        "平方米",
+        "米"
+      ],
+      "answer": 2,
+      "explain": "教室地面比较大，用“平方米”作单位合适。"
+    },
+    {
+      "id": "math-g3-033",
+      "subject": "math",
+      "grade": 3,
+      "stem": "400 − 156 − 144 = ?",
+      "options": [
+        "100",
+        "200",
+        "144",
+        "156"
+      ],
+      "answer": 0,
+      "explain": "先算 156+144=300，再算 400−300=100。"
+    },
+    {
+      "id": "math-g3-034",
+      "subject": "math",
+      "grade": 3,
+      "stem": "一个数的 5 倍是 450，这个数是多少？",
+      "options": [
+        "45",
+        "90",
+        "225",
+        "2250"
+      ],
+      "answer": 1,
+      "explain": "已知一个数的几倍是多少，求这个数用除法：450÷5=90。"
+    },
+    {
+      "id": "math-g3-035",
+      "subject": "math",
+      "grade": 3,
+      "stem": "下面年份中，哪一年是闰年？",
+      "options": [
+        "2021 年",
+        "2022 年",
+        "2020 年",
+        "2023 年"
+      ],
+      "answer": 2,
+      "explain": "2020÷4=505，能整除，是闰年；2021、2022、2023 都不能被 4 整除。"
+    },
+    {
+      "id": "math-g3-036",
+      "subject": "math",
+      "grade": 3,
+      "stem": "6 平方米 = （ ）平方分米",
+      "options": [
+        "60",
+        "600",
+        "6000",
+        "6"
+      ],
+      "answer": 1,
+      "explain": "1 平方米 = 100 平方分米，6 平方米 = 600 平方分米。"
+    },
+    {
+      "id": "math-g3-037",
+      "subject": "math",
+      "grade": 3,
+      "stem": "一支铅笔长约 18（ ）",
+      "options": [
+        "毫米",
+        "厘米",
+        "分米",
+        "米"
+      ],
+      "answer": 1,
+      "explain": "一支铅笔大约长 18 厘米。"
+    },
+    {
+      "id": "math-g3-038",
+      "subject": "math",
+      "grade": 3,
+      "stem": "一个长方形相邻两条边的长度和是 12 厘米，它的周长是多少？",
+      "options": [
+        "24 厘米",
+        "12 厘米",
+        "36 厘米",
+        "48 厘米"
+      ],
+      "answer": 0,
+      "explain": "相邻两条边就是一条长加一条宽，周长 =（长+宽）×2 = 12×2 = 24（厘米）。"
+    },
+    {
+      "id": "math-g3-039",
+      "subject": "math",
+      "grade": 3,
+      "stem": "比较大小：3/8 ○ 5/8，○ 里应填？",
+      "options": [
+        ">",
+        "<",
+        "=",
+        "无法比较"
+      ],
+      "answer": 1,
+      "explain": "分母相同，分子大的分数大，3/8 < 5/8。"
+    },
+    {
+      "id": "math-g3-040",
+      "subject": "math",
+      "grade": 3,
+      "stem": "150 × 4 = ?",
+      "options": [
+        "600",
+        "540",
+        "650",
+        "60"
+      ],
+      "answer": 0,
+      "explain": "100×4=400，50×4=200，400+200=600。"
+    },
+    {
+      "id": "math-g3-041",
+      "subject": "math",
+      "grade": 3,
+      "stem": "果园里有 128 棵苹果树，梨树的棵数是苹果树的 2 倍，两种树一共有多少棵？",
+      "options": [
+        "256 棵",
+        "384 棵",
+        "512 棵",
+        "320 棵"
+      ],
+      "answer": 1,
+      "explain": "梨树：128×2=256（棵）；一共：128+256=384（棵）。"
+    },
+    {
+      "id": "math-g3-042",
+      "subject": "math",
+      "grade": 3,
+      "stem": "25 × 12 = ?",
+      "options": [
+        "250",
+        "300",
+        "275",
+        "310"
+      ],
+      "answer": 1,
+      "explain": "25×10=250，25×2=50，250+50=300。"
+    },
+    {
+      "id": "math-g3-043",
+      "subject": "math",
+      "grade": 3,
+      "stem": "0.5 元 = （ ）角",
+      "options": [
+        "5 角",
+        "50 角",
+        "1 角",
+        "0.5 角"
+      ],
+      "answer": 0,
+      "explain": "1 元 = 10 角，0.5 元是 1 元的一半，也就是 5 角。"
+    },
+    {
+      "id": "math-g3-044",
+      "subject": "math",
+      "grade": 3,
+      "stem": "3 元 5 角用小数表示是（ ）元",
+      "options": [
+        "3.5 元",
+        "35 元",
+        "0.35 元",
+        "3.05 元"
+      ],
+      "answer": 0,
+      "explain": "5 角 = 0.5 元，3 元 5 角 = 3.5 元。"
+    },
+    {
+      "id": "math-g3-045",
+      "subject": "math",
+      "grade": 3,
+      "stem": "钟面上时针从数字 2 走到数字 5，经过了几小时？",
+      "options": [
+        "2 小时",
+        "3 小时",
+        "15 小时",
+        "30 分钟"
+      ],
+      "answer": 1,
+      "explain": "时针走 1 大格是 1 小时，从 2 走到 5 走了 3 大格，是 3 小时。"
+    },
+    {
+      "id": "math-g3-046",
+      "subject": "math",
+      "grade": 3,
+      "stem": "一箱牛奶有 12 盒，每盒 4 元，买 3 箱一共多少元？",
+      "options": [
+        "48 元",
+        "144 元",
+        "36 元",
+        "132 元"
+      ],
+      "answer": 1,
+      "explain": "一箱：12×4=48（元）；3 箱：48×3=144（元）。"
+    },
+    {
+      "id": "math-g3-047",
+      "subject": "math",
+      "grade": 3,
+      "stem": "用一根 20 厘米长的铁丝围成一个正方形，边长是多少厘米？",
+      "options": [
+        "4 厘米",
+        "5 厘米",
+        "10 厘米",
+        "20 厘米"
+      ],
+      "answer": 1,
+      "explain": "铁丝长就是正方形的周长，20÷4=5（厘米）。"
+    },
+    {
+      "id": "math-g3-048",
+      "subject": "math",
+      "grade": 3,
+      "stem": "小明有 50 元，买了 3 本 12 元的笔记本，还剩多少元？",
+      "options": [
+        "14 元",
+        "16 元",
+        "38 元",
+        "12 元"
+      ],
+      "answer": 0,
+      "explain": "3 本笔记本：12×3=36（元）；还剩：50−36=14（元）。"
+    },
+    {
+      "id": "english-g3-013",
+      "subject": "english",
+      "grade": 3,
+      "stem": "Which letter comes after “G”?",
+      "options": [
+        "F",
+        "H",
+        "I",
+        "J"
+      ],
+      "answer": 1,
+      "explain": "字母顺序是 F、G、H、I，所以 G 后面是 H。"
+    },
+    {
+      "id": "english-g3-014",
+      "subject": "english",
+      "grade": 3,
+      "stem": "小写字母“b”的大写形式是？",
+      "options": [
+        "D",
+        "B",
+        "P",
+        "Q"
+      ],
+      "answer": 1,
+      "explain": "小写 b 的大写是 B。"
+    },
+    {
+      "id": "english-g3-015",
+      "subject": "english",
+      "grade": 3,
+      "stem": "What is “红色” in English?",
+      "options": [
+        "blue",
+        "red",
+        "green",
+        "yellow"
+      ],
+      "answer": 1,
+      "explain": "红色是 red；blue 蓝色，green 绿色，yellow 黄色。"
+    },
+    {
+      "id": "english-g3-016",
+      "subject": "english",
+      "grade": 3,
+      "stem": "What is “cat” in Chinese?",
+      "options": [
+        "狗",
+        "猫",
+        "鸟",
+        "鱼"
+      ],
+      "answer": 1,
+      "explain": "cat 是猫；dog 狗，bird 鸟，fish 鱼。"
+    },
+    {
+      "id": "english-g3-017",
+      "subject": "english",
+      "grade": 3,
+      "stem": "Which number is “seven”?",
+      "options": [
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "answer": 1,
+      "explain": "seven 是数字 7。"
+    },
+    {
+      "id": "english-g3-018",
+      "subject": "english",
+      "grade": 3,
+      "stem": "— What colour is it? — It’s ___.（蓝天）",
+      "options": [
+        "blue",
+        "white",
+        "black",
+        "green"
+      ],
+      "answer": 0,
+      "explain": "蓝天是 blue。"
+    },
+    {
+      "id": "english-g3-019",
+      "subject": "english",
+      "grade": 3,
+      "stem": "“Good afternoon” 是一天中什么时候的问候语？",
+      "options": [
+        "上午",
+        "下午",
+        "晚上",
+        "睡觉前"
+      ],
+      "answer": 1,
+      "explain": "afternoon 是下午，“Good afternoon”是下午好。"
+    },
+    {
+      "id": "english-g3-020",
+      "subject": "english",
+      "grade": 3,
+      "stem": "— Nice to meet you. — ___",
+      "options": [
+        "Nice to meet you, too.",
+        "Thank you.",
+        "Goodbye.",
+        "I’m sorry."
+      ],
+      "answer": 0,
+      "explain": "初次见面的回答是“Nice to meet you, too.”（也很高兴认识你）。"
+    },
+    {
+      "id": "english-g3-021",
+      "subject": "english",
+      "grade": 3,
+      "stem": "What is “teacher” in Chinese?",
+      "options": [
+        "学生",
+        "老师",
+        "医生",
+        "农民"
+      ],
+      "answer": 1,
+      "explain": "teacher 是老师；student 学生。"
+    },
+    {
+      "id": "english-g3-022",
+      "subject": "english",
+      "grade": 3,
+      "stem": "Which word means “狗”?",
+      "options": [
+        "cat",
+        "dog",
+        "pig",
+        "duck"
+      ],
+      "answer": 1,
+      "explain": "dog 是狗；cat 猫，pig 猪，duck 鸭子。"
+    },
+    {
+      "id": "english-g3-023",
+      "subject": "english",
+      "grade": 3,
+      "stem": "I have ___ ruler.（一把尺子）",
+      "options": [
+        "a",
+        "an",
+        "two",
+        "am"
+      ],
+      "answer": 0,
+      "explain": "ruler 是以辅音音素开头的单词，前面用 a。"
+    },
+    {
+      "id": "english-g3-024",
+      "subject": "english",
+      "grade": 3,
+      "stem": "— How many pencils? — ___",
+      "options": [
+        "Three pencils.",
+        "Yes, I do.",
+        "It’s red.",
+        "I’m nine."
+      ],
+      "answer": 0,
+      "explain": "How many 问数量，要用数量词回答：Three pencils.（三支铅笔。）"
+    },
+    {
+      "id": "english-g3-025",
+      "subject": "english",
+      "grade": 3,
+      "stem": "Which one is a fruit?",
+      "options": [
+        "apple",
+        "desk",
+        "cat",
+        "red"
+      ],
+      "answer": 0,
+      "explain": "apple 是苹果，属于水果；desk 书桌，cat 猫，red 红色。"
+    },
+    {
+      "id": "english-g3-026",
+      "subject": "english",
+      "grade": 3,
+      "stem": "“Open your book, please.” 的意思是？",
+      "options": [
+        "请合上你的书。",
+        "请打开你的书。",
+        "请拿起你的书。",
+        "请读一读你的书。"
+      ],
+      "answer": 1,
+      "explain": "open 打开，your book 你的书。"
+    },
+    {
+      "id": "english-g3-027",
+      "subject": "english",
+      "grade": 3,
+      "stem": "What is “天气” in English?",
+      "options": [
+        "water",
+        "weather",
+        "where",
+        "window"
+      ],
+      "answer": 1,
+      "explain": "weather 天气；water 水，where 哪里，window 窗户。"
+    },
+    {
+      "id": "english-g3-028",
+      "subject": "english",
+      "grade": 3,
+      "stem": "It’s ___ today.（晴天）",
+      "options": [
+        "sunny",
+        "rainy",
+        "windy",
+        "snowy"
+      ],
+      "answer": 0,
+      "explain": "sunny 晴朗的；rainy 下雨的，windy 有风的，snowy 下雪的。"
+    },
+    {
+      "id": "english-g3-029",
+      "subject": "english",
+      "grade": 3,
+      "stem": "“It’s cold.” 是什么意思？",
+      "options": [
+        "天气很热。",
+        "天气很冷。",
+        "天气很好。",
+        "天黑了。"
+      ],
+      "answer": 1,
+      "explain": "cold 是寒冷的。"
+    },
+    {
+      "id": "english-g3-030",
+      "subject": "english",
+      "grade": 3,
+      "stem": "Which word means “妈妈”?",
+      "options": [
+        "father",
+        "mother",
+        "sister",
+        "brother"
+      ],
+      "answer": 1,
+      "explain": "mother 是妈妈；father 爸爸，sister 姐妹，brother 兄弟。"
+    },
+    {
+      "id": "english-g3-031",
+      "subject": "english",
+      "grade": 3,
+      "stem": "This is my ___.（爸爸）",
+      "options": [
+        "mother",
+        "father",
+        "grandma",
+        "sister"
+      ],
+      "answer": 1,
+      "explain": "father 是爸爸。"
+    },
+    {
+      "id": "english-g3-032",
+      "subject": "english",
+      "grade": 3,
+      "stem": "— Where is the cat? — It’s ___ the box.（在盒子里）",
+      "options": [
+        "in",
+        "on",
+        "under",
+        "behind"
+      ],
+      "answer": 0,
+      "explain": "in 表示“在……里面”；on 在上面，under 在下面，behind 在后面。"
+    },
+    {
+      "id": "english-g3-033",
+      "subject": "english",
+      "grade": 3,
+      "stem": "“The ball is under the desk.” 的意思是？",
+      "options": [
+        "球在桌子上面。",
+        "球在桌子下面。",
+        "球在桌子旁边。",
+        "球在桌子里面。"
+      ],
+      "answer": 1,
+      "explain": "under 是在……下面。"
+    },
+    {
+      "id": "english-g3-034",
+      "subject": "english",
+      "grade": 3,
+      "stem": "英语字母 Aa 到 Zz 一共有多少个字母？",
+      "options": [
+        "24 个",
+        "25 个",
+        "26 个",
+        "27 个"
+      ],
+      "answer": 2,
+      "explain": "英语共有 26 个字母。"
+    },
+    {
+      "id": "english-g3-035",
+      "subject": "english",
+      "grade": 3,
+      "stem": "字母“X”的小写形式是？",
+      "options": [
+        "x",
+        "y",
+        "k",
+        "s"
+      ],
+      "answer": 0,
+      "explain": "大写 X 的小写是 x。"
+    },
+    {
+      "id": "english-g3-036",
+      "subject": "english",
+      "grade": 3,
+      "stem": "“I’m hungry.” 的意思是？",
+      "options": [
+        "我渴了。",
+        "我饿了。",
+        "我累了。",
+        "我开心。"
+      ],
+      "answer": 1,
+      "explain": "hungry 是饿的；thirsty 才是渴的。"
+    },
+    {
+      "id": "english-g3-037",
+      "subject": "english",
+      "grade": 3,
+      "stem": "“Happy birthday!” 用于什么场合？",
+      "options": [
+        "生日",
+        "圣诞节",
+        "新年",
+        "开学"
+      ],
+      "answer": 0,
+      "explain": "birthday 是生日，“Happy birthday!”意为“生日快乐！”。"
+    },
+    {
+      "id": "english-g3-038",
+      "subject": "english",
+      "grade": 3,
+      "stem": "— What’s this? — It’s a ___.（书包）",
+      "options": [
+        "schoolbag",
+        "book",
+        "pencil",
+        "ruler"
+      ],
+      "answer": 0,
+      "explain": "schoolbag 是书包。"
+    },
+    {
+      "id": "english-g3-039",
+      "subject": "english",
+      "grade": 3,
+      "stem": "“black” 的反义词是？",
+      "options": [
+        "white",
+        "blue",
+        "big",
+        "brown"
+      ],
+      "answer": 0,
+      "explain": "black 黑色，white 白色，是一对反义词。"
+    },
+    {
+      "id": "english-g3-040",
+      "subject": "english",
+      "grade": 3,
+      "stem": "“tall” 的反义词是？",
+      "options": [
+        "long",
+        "short",
+        "big",
+        "small"
+      ],
+      "answer": 1,
+      "explain": "tall 高的，short 矮的，是一对反义词。"
+    },
+    {
+      "id": "english-g3-041",
+      "subject": "english",
+      "grade": 3,
+      "stem": "Which word means “鸟”?",
+      "options": [
+        "fish",
+        "bird",
+        "tiger",
+        "monkey"
+      ],
+      "answer": 1,
+      "explain": "bird 是鸟；fish 鱼，tiger 老虎，monkey 猴子。"
+    },
+    {
+      "id": "english-g3-042",
+      "subject": "english",
+      "grade": 3,
+      "stem": "“I like apples.” 的意思是？",
+      "options": [
+        "我喜欢苹果。",
+        "我有苹果。",
+        "我想要苹果。",
+        "我不喜欢苹果。"
+      ],
+      "answer": 0,
+      "explain": "like 是喜欢。"
+    },
+    {
+      "id": "english-g3-043",
+      "subject": "english",
+      "grade": 3,
+      "stem": "“这是我的铅笔。” 用英语怎么说？",
+      "options": [
+        "This is my pencil.",
+        "This is my pen.",
+        "That is my pencil.",
+        "This are my pencil."
+      ],
+      "answer": 0,
+      "explain": "“这是”用 This is，“我的铅笔”是 my pencil。"
+    },
+    {
+      "id": "english-g3-044",
+      "subject": "english",
+      "grade": 3,
+      "stem": "— What’s your name? — ___",
+      "options": [
+        "My name is Lily.",
+        "I’m nine.",
+        "It’s a cat.",
+        "Nice to meet you."
+      ],
+      "answer": 0,
+      "explain": "问名字要回答“My name is …”或“I’m …”。"
+    },
+    {
+      "id": "english-g3-045",
+      "subject": "english",
+      "grade": 3,
+      "stem": "“十岁” 用英语怎么说？",
+      "options": [
+        "eight",
+        "nine",
+        "ten",
+        "twelve"
+      ],
+      "answer": 2,
+      "explain": "ten 是 10，所以十岁是 ten years old。"
+    },
+    {
+      "id": "english-g3-046",
+      "subject": "english",
+      "grade": 3,
+      "stem": "“eye” 指的是身体的哪个部位？",
+      "options": [
+        "耳朵",
+        "眼睛",
+        "鼻子",
+        "嘴巴"
+      ],
+      "answer": 1,
+      "explain": "eye 是眼睛；ear 耳朵，nose 鼻子，mouth 嘴巴。"
+    },
+    {
+      "id": "english-g3-047",
+      "subject": "english",
+      "grade": 3,
+      "stem": "“Hands up!” 的意思是？",
+      "options": [
+        "放下手。",
+        "举起手来。",
+        "拍拍手。",
+        "握握手。"
+      ],
+      "answer": 1,
+      "explain": "hands up 就是“举起手来”。"
+    },
+    {
+      "id": "english-g3-048",
+      "subject": "english",
+      "grade": 3,
+      "stem": "下面哪个单词表示“水”？",
+      "options": [
+        "milk",
+        "water",
+        "juice",
+        "tea"
+      ],
+      "answer": 1,
+      "explain": "water 是水；milk 牛奶，juice 果汁，tea 茶。"
     }
   ]
 }

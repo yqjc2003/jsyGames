@@ -1,0 +1,532 @@
+/* ==========================================================================
+   魔法花园（#/garden）
+   ========================================================================== */
+
+.garden-view,
+.garden-topbar {
+  --garden-ink: #1c3a44;
+}
+
+.garden-main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 18px 28px 44px;
+}
+
+.garden-hud {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.garden-intro {
+  min-width: 0;
+}
+
+.garden-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(25px, 3vw, 34px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  background: linear-gradient(120deg, #17865a 0%, #2aa876 42%, #e0559a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.garden-sub {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.garden-resources {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.res-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #fff;
+  border: 2px solid var(--line);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+}
+
+.res-chip b {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.res-chip .res-icon {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.res-sun {
+  border-color: #ffe3a3;
+  background: linear-gradient(135deg, #fffaf0, #fff3d6);
+  color: #9a6408;
+}
+
+.res-sun b {
+  color: #d98a06;
+}
+
+.res-water {
+  border-color: #bfe8ff;
+  background: linear-gradient(135deg, #f3fbff, #e3f5ff);
+  color: #0b6f9c;
+}
+
+.res-water b {
+  color: #0a8fc9;
+}
+
+.garden-codex-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff7eb3 0%, #b07bff 100%);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  box-shadow: 0 10px 20px rgba(190, 108, 240, 0.32);
+  white-space: nowrap;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.garden-codex-btn b {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.garden-codex-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 24px rgba(190, 108, 240, 0.4);
+}
+
+.garden-stage-wrap {
+  position: relative;
+  border-radius: 28px;
+  overflow: hidden;
+  border: 4px solid #fff;
+  background: #cfefff;
+  box-shadow: 0 22px 46px rgba(54, 92, 120, 0.22);
+}
+
+.garden-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  touch-action: manipulation;
+}
+
+.garden-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  max-width: min(88%, 640px);
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: rgba(28, 34, 72, 0.88);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+  box-shadow: 0 12px 26px rgba(20, 26, 60, 0.3);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.garden-toast.is-pop {
+  animation: garden-toast-in 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.garden-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.6);
+  color: var(--ink-soft);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  z-index: 4;
+}
+
+.garden-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.garden-stat b {
+  color: var(--primary-deep);
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+
+.garden-legend {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--line);
+}
+
+.garden-footer-codex {
+  border: 1.5px solid var(--line-strong);
+  background: #fff;
+  color: var(--ink-soft);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.garden-footer-codex:hover {
+  border-color: var(--primary);
+  color: var(--primary-deep);
+}
+
+.garden-footer-codex b {
+  color: var(--primary-deep);
+}
+
+/* ---------- 弹层：选种子 / 图鉴 ---------- */
+
+.garden-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.garden-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(24, 40, 60, 0.45);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  animation: qcard-fade 0.18s ease both;
+}
+
+.garden-modal-card {
+  position: relative;
+  width: min(880px, 100%);
+  max-height: min(88vh, 760px);
+  overflow-y: auto;
+  padding: 22px 26px 26px;
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255, 224, 238, 0.6), transparent 40%),
+    radial-gradient(circle at 0% 100%, rgba(212, 245, 226, 0.7), transparent 46%),
+    #ffffff;
+  box-shadow: 0 30px 70px rgba(22, 46, 64, 0.32);
+  animation: qcard-pop 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.garden-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.garden-modal-heading {
+  min-width: 0;
+}
+
+.garden-modal-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.4vw, 25px);
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.garden-modal-note {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.garden-modal-close {
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 18px;
+  background: rgba(108, 92, 231, 0.1);
+  color: var(--primary-deep);
+  font-size: 13px;
+  font-weight: 700;
+  transition: background-color 0.15s ease;
+}
+
+.garden-modal-close:hover {
+  background: rgba(108, 92, 231, 0.2);
+}
+
+.seed-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+  gap: 12px;
+}
+
+.seed-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 12px 10px 12px;
+  border: 2px solid var(--line);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.94);
+  text-align: center;
+  color: var(--ink);
+  box-shadow: 0 4px 12px rgba(76, 88, 160, 0.06);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.seed-card:hover {
+  transform: translateY(-3px);
+  border-color: #46b97e;
+  background: #f4fdf8;
+  box-shadow: 0 12px 22px rgba(42, 160, 108, 0.18);
+}
+
+.seed-card.is-poor {
+  opacity: 0.6;
+  background: #f7f8fc;
+}
+
+.seed-card canvas {
+  pointer-events: none;
+}
+
+.seed-name {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.3;
+  margin-top: 2px;
+}
+
+.rarity-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+}
+
+.rarity--common {
+  background: #e4f8ec;
+  color: #14854e;
+}
+
+.rarity--rare {
+  background: #e4efff;
+  color: #2563c9;
+}
+
+.rarity--epic {
+  background: #f1e7ff;
+  color: #7c3aed;
+}
+
+.seed-cost {
+  display: inline-flex;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.cost-sun {
+  color: #d98a06;
+}
+
+.cost-water {
+  color: #0a8fc9;
+}
+
+.seed-status {
+  margin-top: 1px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.codex-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 12px;
+}
+
+.codex-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 20px;
+  border: 2px solid var(--line);
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 4px 12px rgba(76, 88, 160, 0.06);
+}
+
+.codex-thumb {
+  flex: none;
+  width: 76px;
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #f1fbf4, #eaf6ff);
+}
+
+.codex-item.is-locked .codex-thumb canvas {
+  filter: grayscale(1) brightness(1.08);
+  opacity: 0.32;
+}
+
+.codex-info {
+  min-width: 0;
+}
+
+.codex-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.codex-name {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.codex-item.is-locked .codex-name {
+  color: var(--muted-light);
+}
+
+.codex-meta {
+  margin: 3px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.codex-lore {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+@keyframes garden-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@media (max-width: 720px) {
+  .garden-main {
+    padding: 14px 16px 32px;
+  }
+
+  .garden-hud {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .garden-legend {
+    display: none;
+  }
+
+  .garden-stage-wrap {
+    border-radius: 20px;
+    border-width: 3px;
+  }
+
+  .garden-toast {
+    bottom: 10px;
+    font-size: 13px;
+    padding: 8px 14px;
+    border-radius: 16px;
+    max-width: 92%;
+  }
+
+  .garden-modal {
+    padding: 10px;
+    align-items: flex-end;
+  }
+
+  .garden-modal-card {
+    padding: 18px 16px 18px;
+    border-radius: 22px;
+  }
+
+  .seed-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .codex-grid {
+    grid-template-columns: 1fr;
+  }
+}

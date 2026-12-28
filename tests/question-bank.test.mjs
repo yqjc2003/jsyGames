@@ -104,10 +104,10 @@ test('validateQuestion：合法题目通过，各种非法输入被拒绝', () =
   assert.match(partialDup.warnings.join(' '), /重复选项/);
 });
 
-test('种子题库：60 题、全部合法、ID 唯一、三科各 20 题且覆盖 1–6 年级', async () => {
+test('种子题库：167 题、全部合法、ID 唯一、三科题量充足且覆盖 1–6 年级', async () => {
   const seed = JSON.parse(await fs.readFile(path.join(ROOT, 'data', 'seed-questions.json'), 'utf8'));
   assert.equal(seed.version, 1);
-  assert.equal(seed.questions.length, 60);
+  assert.equal(seed.questions.length, 167);
 
   const ids = new Set();
   const counts = { chinese: 0, math: 0, english: 0 };
@@ -125,9 +125,10 @@ test('种子题库：60 题、全部合法、ID 唯一、三科各 20 题且覆�
     gradeCounts.set(key, (gradeCounts.get(key) ?? 0) + 1);
   }
 
-  assert.deepEqual(counts, { chinese: 20, math: 20, english: 20 });
+  assert.deepEqual(counts, { chinese: 55, math: 56, english: 56 });
+  const grade3Expected = { chinese: 47, math: 48, english: 48 };
   for (const subject of ['chinese', 'math', 'english']) {
-    assert.equal(gradeCounts.get(`${subject}-g3`), 12, `${subject} 三年级应有 12 题`);
+    assert.equal(gradeCounts.get(`${subject}-g3`), grade3Expected[subject], `${subject} 三年级题量`);
     for (let grade = 1; grade <= 6; grade += 1) {
       assert.ok(
         (gradeCounts.get(`${subject}-g${grade}`) ?? 0) >= 1,
@@ -137,17 +138,17 @@ test('种子题库：60 题、全部合法、ID 唯一、三科各 20 题且覆�
   }
 });
 
-test('ensureBank：空库从种子导入 60 题；优先迁入旧版 questions.json；无种子建空库且不重复灌入', async (t) => {
+test('ensureBank：空库从种子导入 167 题；优先迁入旧版 questions.json；无种子建空库且不重复灌入', async (t) => {
   const seedSource = path.join(ROOT, 'data', 'seed-questions.json');
 
-  // 1) 空数据库 + 种子：导入 60 题
+  // 1) 空数据库 + 种子：导入 167 题
   const seededTmp = await makeTemp(t);
   const seeded = await ensureBank({
     dbPath: seededTmp.dbPath,
     seedPath: seedSource,
     legacyPath: seededTmp.legacyPath
   });
-  assert.equal(seeded.questions.length, 60);
+  assert.equal(seeded.questions.length, 167);
   assert.ok(seeded.updatedAt);
   const files = await fs.readdir(seededTmp.dataDir);
   assert.deepEqual(files, ['jsyGames.db'], 'SQLite 数据库文件应已生成');

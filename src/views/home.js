@@ -56,6 +56,30 @@ export function mountHome(root, ctx) {
       name: '老师点名',
       desc: '当一回老师，看看哪位同学答得对。',
       href: '#/quiz'
+    },
+    {
+      index: '03',
+      name: '魔法花园',
+      desc: '答题浇灌花苗，种出十种花，点亮花园图鉴。',
+      href: '#/garden'
+    },
+    {
+      index: '04',
+      name: '魔法甜品屋',
+      desc: '读懂英文订单，烘焙答题、收银找零，解锁新甜品。',
+      href: '#/bakery'
+    },
+    {
+      index: '05',
+      name: '小小侦探社',
+      desc: '解开语数英谜题找线索，用线索排除嫌疑人，指出真凶。',
+      href: '#/detective'
+    },
+    {
+      index: '06',
+      name: '梦幻换装屋',
+      desc: '按主题给小仙女换装，满足穿搭要求走上舞台走秀，解锁新单品。',
+      href: '#/dressup'
     }
   ];
 
@@ -77,9 +101,9 @@ export function mountHome(root, ctx) {
     el(
       'section',
       { class: 'home-hero' },
-      el('p', { class: 'eyebrow' }, '本地小游戏 · 两局'),
+      el('p', { class: 'eyebrow' }, '本地小游戏 · 六局'),
       el('h1', { class: 'page-title home-title' }, '今天，玩哪一局？'),
-      el('p', { class: 'page-desc' }, '两个给课间准备的小游戏，点开就能玩。不用登录，离线也能用。')
+      el('p', { class: 'page-desc' }, '六个给课间准备的小游戏，点开就能玩。不用登录，离线也能用。')
     ),
     el(
       'nav',

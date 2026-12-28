@@ -125,6 +125,36 @@ export function createAudio() {
         tone(0, 0.16, 260, { type: 'triangle', gain: 0.2, endFrequency: 160 });
         tone(0.13, 0.16, 200, { type: 'triangle', gain: 0.14, endFrequency: 130 });
         break;
+      case 'plant':
+        tone(0, 0.08, 330, { type: 'triangle', gain: 0.16, endFrequency: 520 });
+        tone(0.06, 0.1, 660, { gain: 0.12 });
+        break;
+      case 'water':
+        tone(0, 0.09, 520, { gain: 0.12, endFrequency: 760 });
+        tone(0.08, 0.12, 780, { gain: 0.1, endFrequency: 980 });
+        break;
+      case 'bloom':
+        tone(0, 0.11, 523, { gain: 0.18 });
+        tone(0.09, 0.11, 659, { gain: 0.18 });
+        tone(0.18, 0.11, 784, { gain: 0.18 });
+        tone(0.27, 0.24, 1046, { gain: 0.2 });
+        break;
+      case 'coin':
+        tone(0, 0.07, 988, { gain: 0.16 });
+        tone(0.06, 0.14, 1318, { gain: 0.16 });
+        break;
+      case 'star':
+        tone(0, 0.09, 880, { gain: 0.16 });
+        tone(0.07, 0.16, 1174, { gain: 0.16 });
+        break;
+      case 'unlock':
+        tone(0, 0.08, 587, { gain: 0.16 });
+        tone(0.07, 0.08, 784, { gain: 0.16 });
+        tone(0.14, 0.18, 1046, { gain: 0.18 });
+        break;
+      case 'pop':
+        tone(0, 0.07, 440, { gain: 0.14, endFrequency: 700 });
+        break;
       default:
         break;
     }

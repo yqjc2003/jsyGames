@@ -10,6 +10,10 @@ import {
 import { mountHome } from './views/home.js';
 import { mountRace } from './views/race/race-view.js';
 import { mountQuiz } from './views/quiz/quiz-view.js';
+import { mountGarden } from './views/garden/garden-view.js';
+import { mountBakery } from './views/bakery/bakery-view.js';
+import { mountDetective } from './views/detective/detective-view.js';
+import { mountDressup } from './views/dressup/dressup-view.js';
 
 const audio = createAudio();
 const settings = normalizeSettings(readCachedSettings());
@@ -39,6 +43,10 @@ function parseRoute() {
   const hash = window.location.hash || '#/';
   if (hash === '#/race' || hash.startsWith('#/race?')) return 'race';
   if (hash === '#/quiz' || hash.startsWith('#/quiz?')) return 'quiz';
+  if (hash === '#/garden' || hash.startsWith('#/garden?')) return 'garden';
+  if (hash === '#/bakery' || hash.startsWith('#/bakery?')) return 'bakery';
+  if (hash === '#/detective' || hash.startsWith('#/detective?')) return 'detective';
+  if (hash === '#/dressup' || hash.startsWith('#/dressup?')) return 'dressup';
   return 'home';
 }
 
@@ -71,12 +79,29 @@ function render() {
   const titles = {
     home: 'jsyGames',
     race: '森林赛跑 · jsyGames',
-    quiz: '老师点名 · jsyGames'
+    quiz: '老师点名 · jsyGames',
+    garden: '魔法花园 · jsyGames',
+    bakery: '魔法甜品屋 · jsyGames',
+    detective: '小小侦探社 · jsyGames',
+    dressup: '梦幻换装屋 · jsyGames'
   };
   document.title = titles[route];
 
   try {
-    const mount = route === 'race' ? mountRace : route === 'quiz' ? mountQuiz : mountHome;
+    const mount =
+      route === 'race'
+        ? mountRace
+        : route === 'quiz'
+          ? mountQuiz
+          : route === 'garden'
+            ? mountGarden
+            : route === 'bakery'
+              ? mountBakery
+              : route === 'detective'
+                ? mountDetective
+                : route === 'dressup'
+                  ? mountDressup
+                  : mountHome;
     currentView = mount(root, ctx) || null;
   } catch (error) {
     renderError(error);

@@ -46,11 +46,11 @@ export function readCachedSettings() {
 /* API 请求辅助                                                        */
 /* ------------------------------------------------------------------ */
 
-function apiAvailable() {
+export function apiAvailable() {
   return typeof fetch === 'function' && typeof window !== 'undefined' && /^https?:$/.test(window.location.protocol);
 }
 
-async function fetchJson(url, options = {}) {
+export async function fetchJson(url, options = {}) {
   const init = { cache: 'no-store', ...options };
   if (!init.signal && typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
     init.signal = AbortSignal.timeout(4000);
@@ -60,7 +60,7 @@ async function fetchJson(url, options = {}) {
   return response.json();
 }
 
-function putJson(url, body) {
+export function putJson(url, body) {
   return fetchJson(url, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
