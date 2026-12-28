@@ -11,24 +11,24 @@ const ROWS = [
 ];
 
 const PALETTE = {
-  wall: '#f3eee3',
-  floor: '#e8dcc7',
-  line: '#c9b99b',
-  board: '#e9ddc8',
-  boardLine: '#c6b69c',
-  paper: '#fffdf8',
-  trunk: '#a58d72',
-  leaf: '#b7c4ac',
-  sky: '#e8efe7',
-  podium: '#d9c8ae',
-  podiumLine: '#b8a585',
-  deskTop: '#eadcc6',
-  deskFront: '#d8c3a3',
-  deskLine: '#bca887',
-  deskStroke: '#bfae93',
-  ink: '#1f1b16',
-  accent: '#c9543d',
-  leafDark: '#4e6248'
+  wall: '#eaf5ff',
+  floor: '#ffe3b0',
+  line: '#b9d9f2',
+  board: '#ffe3a8',
+  boardLine: '#f2b360',
+  paper: '#ffffff',
+  trunk: '#c08552',
+  leaf: '#7ad9a0',
+  sky: '#bdeaff',
+  podium: '#6c5ce7',
+  podiumLine: '#5344d6',
+  deskTop: '#fff1db',
+  deskFront: '#ffd39b',
+  deskLine: '#e9a55a',
+  deskStroke: '#e39a4c',
+  ink: '#1e2245',
+  accent: '#ff5c7a',
+  leafDark: '#2ba35f'
 };
 
 function roundedRect(ctx, x, y, width, height, radius) {
@@ -75,13 +75,13 @@ function drawNote(ctx, x, y, width, height, rotation) {
   ctx.translate(x + width / 2, y + height / 2);
   ctx.rotate(rotation);
   ctx.fillStyle = PALETTE.paper;
-  ctx.strokeStyle = '#d8d0c0';
+  ctx.strokeStyle = '#d6e4f7';
   ctx.lineWidth = 1;
   roundedRect(ctx, -width / 2, -height / 2, width, height, 2);
   ctx.fill();
   ctx.stroke();
 
-  ctx.strokeStyle = 'rgba(116, 105, 90, 0.35)';
+  ctx.strokeStyle = 'rgba(80, 110, 150, 0.32)';
   ctx.lineWidth = 1;
   const lineCount = Math.max(2, Math.floor((height - 12) / 9));
   for (let i = 0; i < lineCount; i += 1) {
@@ -106,7 +106,7 @@ function drawBackground(ctx, width, height) {
   const floorY = height * 0.8;
   ctx.fillStyle = PALETTE.floor;
   ctx.fillRect(0, floorY, width, height - floorY);
-  ctx.strokeStyle = '#d0c2aa';
+  ctx.strokeStyle = '#f0c487';
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(0, Math.round(floorY) + 0.5);
@@ -114,7 +114,7 @@ function drawBackground(ctx, width, height) {
   ctx.stroke();
 
   // 墙裙线
-  ctx.strokeStyle = 'rgba(189, 177, 156, 0.55)';
+  ctx.strokeStyle = 'rgba(150, 185, 230, 0.5)';
   ctx.beginPath();
   ctx.moveTo(0, Math.round(height * 0.455) + 0.5);
   ctx.lineTo(width, Math.round(height * 0.455) + 0.5);
@@ -131,7 +131,7 @@ function drawBackground(ctx, width, height) {
   roundedRect(ctx, bx, by, bw, bh, 3);
   ctx.fill();
   ctx.stroke();
-  ctx.strokeStyle = 'rgba(198, 182, 156, 0.55)';
+  ctx.strokeStyle = 'rgba(235, 165, 90, 0.55)';
   ctx.lineWidth = 1;
   roundedRect(ctx, bx + 5, by + 5, bw - 10, bh - 10, 2);
   ctx.stroke();
@@ -145,8 +145,8 @@ function drawBackground(ctx, width, height) {
   const wy = height * 0.095;
   const ww = width * 0.225;
   const wh = height * 0.28;
-  ctx.fillStyle = '#e6d8c1';
-  ctx.strokeStyle = '#bfae93';
+  ctx.fillStyle = '#fff0d2';
+  ctx.strokeStyle = '#e9a85c';
   ctx.lineWidth = 1.8;
   roundedRect(ctx, wx, wy, ww, wh, 2);
   ctx.fill();
@@ -165,7 +165,7 @@ function drawBackground(ctx, width, height) {
   ctx.fillRect(gx, gy, gw, gh);
 
   // 窗外远山与树影
-  ctx.fillStyle = '#cfd9c7';
+  ctx.fillStyle = '#a8e6c0';
   ctx.beginPath();
   ctx.moveTo(gx, gy + gh * 0.78);
   ctx.quadraticCurveTo(gx + gw * 0.2, gy + gh * 0.55, gx + gw * 0.42, gy + gh * 0.74);
@@ -188,7 +188,7 @@ function drawBackground(ctx, width, height) {
   ctx.restore();
 
   // 窗框十字
-  ctx.strokeStyle = '#d6c7ad';
+  ctx.strokeStyle = '#f2c286';
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(gx + gw / 2, gy);
@@ -197,8 +197,8 @@ function drawBackground(ctx, width, height) {
   ctx.lineTo(gx + gw, gy + gh * 0.48);
   ctx.stroke();
   // 窗台
-  ctx.fillStyle = '#d9c8ae';
-  ctx.strokeStyle = '#bfae93';
+  ctx.fillStyle = '#ffd7a0';
+  ctx.strokeStyle = '#e9a85c';
   ctx.lineWidth = 1.2;
   roundedRect(ctx, wx - 5, wy + wh, ww + 10, 7, 2);
   ctx.fill();
@@ -209,13 +209,13 @@ function drawBackground(ctx, width, height) {
   const clockY = height * 0.13;
   const radius = Math.min(width * 0.038, height * 0.068);
   ctx.fillStyle = PALETTE.paper;
-  ctx.strokeStyle = '#8a7a66';
+  ctx.strokeStyle = '#5b6b9f';
   ctx.lineWidth = 2.4;
   ellipse(ctx, clockX, clockY, radius, radius);
   ctx.fill();
   ctx.stroke();
 
-  ctx.strokeStyle = 'rgba(116, 105, 90, 0.65)';
+  ctx.strokeStyle = 'rgba(60, 85, 130, 0.55)';
   for (let tick = 0; tick < 12; tick += 1) {
     const angle = (tick / 12) * Math.PI * 2;
     const inner = tick % 3 === 0 ? radius * 0.76 : radius * 0.84;
@@ -599,8 +599,8 @@ function drawStudentLocal(ctx, index, state, time, options) {
   drawDesk(ctx, index);
 
   if (hovered) {
-    ctx.strokeStyle = 'rgba(201, 84, 61, 0.9)';
-    ctx.lineWidth = 1.7 / Math.max(0.4, scale);
+    ctx.strokeStyle = 'rgba(108, 92, 231, 0.95)';
+    ctx.lineWidth = 2 / Math.max(0.4, scale);
     roundedRect(ctx, -44, py - 131, 88, 142, 20);
     ctx.stroke();
   }
