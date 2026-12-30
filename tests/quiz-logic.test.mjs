@@ -159,6 +159,27 @@ test('createRound：题池不足时全部抽取，2 题必然一对一错，1 �
   assert.equal(emptyBank.items.length, 0);
 });
 
+test('createRound：带 weight 的题池仍不重复，标签与举手规则不变', () => {
+  const bank = makePool('math', 3, 10).map((question, index) => ({
+    ...question,
+    weight: index === 0 ? 6 : index < 4 ? 1 : 0.2
+  }));
+  for (let seed = 1; seed <= 30; seed += 1) {
+    const round = createRound(bank, { grade: 3, subject: 'math', rng: mulberry32(seed * 29) });
+    assert.equal(round.count, ROUND_SIZE);
+    assert.equal(round.poolSize, 10);
+    assert.equal(new Set(round.items.map((item) => item.question.id)).size, ROUND_SIZE, '同一局不能重复抽题');
+    const correctCount = round.items.filter((item) => item.label === 'correct').length;
+    assert.ok(correctCount === 2 || correctCount === 3, `seed=${seed} 答对数=${correctCount}`);
+    for (const item of round.items) {
+      assert.ok(item.raising.length >= 3 && item.raising.length <= 5);
+      assert.equal(new Set(item.raising).size, item.raising.length);
+      if (item.label === 'correct') assert.equal(item.studentAnswerIndex, item.question.answer);
+      else assert.notEqual(item.studentAnswerIndex, item.question.answer);
+    }
+  }
+});
+
 test('judge：判定与同学实际对错比较', () => {
   assert.deepEqual(judge(true, 'correct'), { judgedRight: true, studentWasCorrect: true });
   assert.deepEqual(judge(false, 'correct'), { judgedRight: false, studentWasCorrect: true });

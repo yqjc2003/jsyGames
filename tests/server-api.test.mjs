@@ -99,7 +99,12 @@ test('HTTP API：设置与最佳成绩读写 SQLite，题库 JSON 由数据库�
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('cache-control'), 'no-store');
   assert.match(res.headers.get('content-type'), /application\/json/);
-  assert.deepEqual(await res.json(), { grade: 3, sound: true, updatedAt: null });
+  assert.deepEqual(await res.json(), {
+    grade: 3,
+    sound: true,
+    editions: { chinese: 'rjb', math: 'rjb', english: 'rjb' },
+    updatedAt: null
+  });
 
   res = await fetch(`${baseUrl}/api/settings`, {
     method: 'PUT',
@@ -235,5 +240,147 @@ test('HTTP API：设置与最佳成绩读写 SQLite，题库 JSON 由数据库�
   // 数据库文件在 JSYGAMES_DB 指定位置，不生成旧版 JSON
   assert.ok((await fs.stat(server.dbPath)).size > 0);
   await assert.rejects(() => fs.access(server.legacyPath));
+  assert.equal(server.stderr, '', '正常请求不应有 stderr 噪音');
+});
+
+test('HTTP API：POST /api/question-result 更新题目权重并反映在题库 JSON', async (t) => {
+  const server = await startServer(t);
+  const { baseUrl } = server;
+
+  let res = await fetch(`${baseUrl}/data/questions.json`);
+  let bankJson = await res.json();
+  assert.equal(bankJson.questions.length, 2);
+  assert.equal(bankJson.questions[0].weight, 1);
+  assert.equal(bankJson.questions[1].weight, 1);
+  const id = bankJson.questions[0].id;
+
+  // 仅允许 POST
+  for (const method of ['GET', 'PUT', 'DELETE']) {
+    res = await fetch(`${baseUrl}/api/question-result`, { method });
+    assert.equal(res.status, 405, `${method} 应返回 405`);
+    assert.equal(res.headers.get('allow'), 'POST');
+  }
+
+  // 非法 JSON / 字段 → 400
+  const badBodies = [
+    '{not json',
+    '[]',
+    JSON.stringify({ id }),
+    JSON.stringify({ id, correct: 'yes' }),
+    JSON.stringify({ id: '', correct: true })
+  ];
+  for (const body of badBodies) {
+    res = await fetch(`${baseUrl}/api/question-result`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body
+    });
+    assert.equal(res.status, 400, `应拒绝 ${body}`);
+    const payload = await res.json();
+    assert.equal(typeof payload.error, 'string');
+  }
+
+  // 未知 id → 404
+  res = await fetch(`${baseUrl}/api/question-result`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: 'no-such-id', correct: true })
+  });
+  assert.equal(res.status, 404);
+
+  // 答错提权
+  res = await fetch(`${baseUrl}/api/question-result`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, correct: false })
+  });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await res.json(), { id, correct: false, weight: 2, previousWeight: 1 });
+
+  // 答对降权
+  res = await fetch(`${baseUrl}/api/question-result`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, correct: true })
+  });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { id, correct: true, weight: 1.2, previousWeight: 2 });
+
+  // /data/questions.json 反映最新权重
+  res = await fetch(`${baseUrl}/data/questions.json`);
+  bankJson = await res.json();
+  assert.equal(bankJson.questions[0].weight, 1.2);
+  assert.equal(bankJson.questions[1].weight, 1);
+
+  // 超大请求体 → 413
+  res = await fetch(`${baseUrl}/api/question-result`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, correct: true, note: 'x'.repeat(9000) })
+  });
+  assert.equal(res.status, 413);
+  assert.equal(server.stderr, '', '正常请求不应有 stderr 噪音');
+});
+
+test('HTTP API：/api/flowers 读写 SQLite 花朵目录与各阶段贴图路径', async (t) => {
+  const server = await startServer(t);
+  const { baseUrl } = server;
+  const json = (method, body) => ({
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+
+  let res = await fetch(`${baseUrl}/api/flowers`);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  const list = await res.json();
+  assert.equal(list.flowers.length, 50);
+  assert.equal(list.flowers[0].name, '玫瑰');
+  assert.equal(list.flowers[0].stage3Path, '/src/assets/flowers/rose-stage3.png');
+
+  // 静态贴图资源可访问
+  res = await fetch(`${baseUrl}/src/assets/flowers/rose-stage3.png`, { method: 'HEAD' });
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /image\/png/);
+
+  res = await fetch(`${baseUrl}/api/flowers/rose`);
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).meaning, '爱情与热情');
+
+  res = await fetch(`${baseUrl}/api/flowers/tulip`, json('PUT', {
+    stage1Path: '/src/assets/flowers/tulip-stage1.png',
+    stage2Path: '/src/assets/flowers/tulip-stage2.png',
+    stage3Path: '/src/assets/flowers/tulip-stage3.png'
+  }));
+  assert.equal(res.status, 200);
+  const updated = await res.json();
+  assert.equal(updated.stage2Path, '/src/assets/flowers/tulip-stage2.png');
+  assert.equal((await (await fetch(`${baseUrl}/api/flowers/tulip`)).json()).stage3Path, '/src/assets/flowers/tulip-stage3.png');
+
+  res = await fetch(`${baseUrl}/api/flowers/tulip`, json('PUT', { stage1Path: 'javascript:alert(1)' }));
+  assert.equal(res.status, 400);
+
+  res = await fetch(`${baseUrl}/api/flowers/missing`);
+  assert.equal(res.status, 404);
+
+  res = await fetch(`${baseUrl}/api/flowers`, json('POST', {
+    id: 'test-new-flower', name: '测试花', meaning: '快乐', enName: 'Test Flower', enMeaning: 'Joy'
+  }));
+  assert.equal(res.status, 201);
+  assert.equal((await res.json()).seq, 51);
+
+  res = await fetch(`${baseUrl}/api/flowers`, json('POST', {
+    id: 'test-new-flower', name: '重复花'
+  }));
+  assert.equal(res.status, 409);
+
+  res = await fetch(`${baseUrl}/api/flowers/test-new-flower`, { method: 'DELETE' });
+  assert.equal(res.status, 200);
+  assert.equal((await (await fetch(`${baseUrl}/api/flowers`)).json()).flowers.length, 50);
+
+  res = await fetch(`${baseUrl}/api/flowers`, { method: 'DELETE' });
+  assert.equal(res.status, 405);
   assert.equal(server.stderr, '', '正常请求不应有 stderr 噪音');
 });

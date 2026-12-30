@@ -21,7 +21,7 @@ test('花园：初始状态与默认值', () => {
   assert.equal(state.water, START_WATER);
   assert.equal(state.plots.length, PLOT_COUNT);
   assert.ok(state.plots.every((plot) => plot === null));
-  assert.equal(FLOWERS.length, 10);
+  assert.equal(FLOWERS.length, 30);
   assert.equal(gardenProgress(state).collected, 0);
   assert.equal(gardenProgress(state).complete, false);
 });
@@ -122,7 +122,7 @@ test('花园：收获进图鉴并空出花圃，可重复种植累计次数', ()
   assert.equal(harvestPlot(state, 2).reason, 'empty');
 });
 
-test('花园：集齐 10 种花图鉴完成', () => {
+test('花园：集齐 30 种花图鉴完成', () => {
   const state = createGardenState();
   for (let i = 0; i < FLOWERS.length; i += 1) {
     state.plots[0] = { flowerId: FLOWERS[i].id, stage: FLOWERS[i].stages };
@@ -130,10 +130,10 @@ test('花园：集齐 10 种花图鉴完成', () => {
     assert.equal(res.ok, true);
   }
   const progress = gardenProgress(state);
-  assert.equal(progress.collected, 10);
-  assert.equal(progress.total, 10);
+  assert.equal(progress.collected, 30);
+  assert.equal(progress.total, 30);
   assert.equal(progress.complete, true);
-  assert.equal(state.stats.harvested, 10);
+  assert.equal(state.stats.harvested, 30);
 });
 
 test('花园：normalize 能修复损坏数据', () => {

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
 import { nextQuestionId, validateQuestion } from '../lib/question-schema.mjs';
@@ -15,6 +16,7 @@ import {
   listQuestions,
   previewQuestions,
   readBank,
+  recordQuestionResult,
   saveQuestions
 } from '../lib/question-bank.mjs';
 
@@ -519,6 +521,87 @@ test('并发保存：同一题库路径的批量写入串行化，不丢题', as
   assert.equal(bank.questions.length, 3);
 });
 
+test('题目权重：默认 1，recordQuestionResult 答错提权/答对降权，保存保留、删除清理', async (t) => {
+  const tmp = await makeTemp(t);
+  await ensureBank(opts(tmp));
+  const saved = await saveQuestions([q({ stem: '权重测试题' })], opts(tmp));
+  const id = saved.ids[0];
+
+  assert.equal((await getQuestion(id, opts(tmp))).weight, 1);
+  assert.equal((await readBank(opts(tmp))).questions[0].weight, 1);
+  const listed = await listQuestions(opts(tmp));
+  assert.equal(listed.questions[0].weight, 1);
+  const beforeResult = await readBank(opts(tmp));
+
+  const wrong = await recordQuestionResult(id, false, opts(tmp));
+  assert.deepEqual(wrong, { id, correct: false, weight: 2, previousWeight: 1 });
+  assert.equal((await getQuestion(id, opts(tmp))).weight, 2);
+  const afterWrong = await readBank(opts(tmp));
+  assert.equal(afterWrong.questions[0].weight, 2);
+  assert.equal(afterWrong.updatedAt, beforeResult.updatedAt, '记录权重不应更新题库内容时间戳');
+
+  const right = await recordQuestionResult(id, true, opts(tmp));
+  assert.deepEqual(right, { id, correct: true, weight: 1.2, previousWeight: 2 });
+  assert.equal((await getQuestion(id, opts(tmp))).weight, 1.2);
+
+  // 同 id 更新内容时权重保留
+  const updated = await saveQuestions([{ ...q({ stem: '权重测试题（改）' }), id }], opts(tmp));
+  assert.equal(updated.updated, 1);
+  assert.equal((await getQuestion(id, opts(tmp))).weight, 1.2);
+
+  // 删除题目同步清理权重，同 id 重新保存回到 1
+  const removed = await deleteQuestions([id], opts(tmp));
+  assert.equal(removed.deleted, 1);
+  const reAdded = await saveQuestions([{ ...q({ stem: '权重重置测试' }), id }], opts(tmp));
+  assert.equal(reAdded.added, 1);
+  assert.equal((await getQuestion(id, opts(tmp))).weight, 1);
+
+  await assert.rejects(() => recordQuestionResult('', true, opts(tmp)), (error) => error.code === 'INVALID_INPUT');
+  await assert.rejects(() => recordQuestionResult(123, true, opts(tmp)), (error) => error.code === 'INVALID_INPUT');
+  await assert.rejects(() => recordQuestionResult(id, 'yes', opts(tmp)), (error) => error.code === 'INVALID_INPUT');
+  await assert.rejects(() => recordQuestionResult('no-such-id', true, opts(tmp)), (error) => error.code === 'NOT_FOUND');
+});
+
+test('旧库迁移：缺少 question_stats 表的数据库打开时自动补表并返回默认权重 1', async (t) => {
+  const tmp = await makeTemp(t);
+  await fs.mkdir(tmp.dataDir, { recursive: true });
+  const legacy = new DatabaseSync(tmp.dbPath);
+  legacy.exec(`
+    CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    CREATE TABLE questions (
+      id TEXT PRIMARY KEY,
+      subject TEXT NOT NULL,
+      grade INTEGER NOT NULL,
+      stem TEXT NOT NULL,
+      options TEXT NOT NULL,
+      answer INTEGER NOT NULL,
+      explain TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+  `);
+  const now = '2026-01-01T00:00:00.000Z';
+  const insertMeta = legacy.prepare('INSERT INTO meta (key, value) VALUES (?, ?)');
+  insertMeta.run('questions_initialized', '1');
+  insertMeta.run('questions_version', '1');
+  insertMeta.run('questions_updated_at', now);
+  legacy
+    .prepare(
+      `INSERT INTO questions (id, subject, grade, stem, options, answer, explain, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run('math-g3-001', 'math', 3, '旧库题目', JSON.stringify(['A', 'B']), 0, '', now, now);
+  legacy.close();
+
+  const bank = await readBank(opts(tmp));
+  assert.equal(bank.questions.length, 1);
+  assert.equal(bank.questions[0].weight, 1);
+
+  const wrong = await recordQuestionResult('math-g3-001', false, opts(tmp));
+  assert.equal(wrong.weight, 2);
+  assert.equal((await readBank(opts(tmp))).questions[0].weight, 2);
+});
+
 test('nextQuestionId：取同前缀最大序号 +1 并补零', () => {
   const existing = [
     { id: 'math-g3-001' },
@@ -531,4 +614,51 @@ test('nextQuestionId：取同前缀最大序号 +1 并补零', () => {
   assert.equal(nextQuestionId(existing, { subject: 'math', grade: 4 }), 'math-g4-100');
   assert.equal(nextQuestionId(existing, { subject: 'english', grade: 3 }), 'english-g3-001');
   assert.equal(nextQuestionId([], { subject: 'chinese', grade: 1 }), 'chinese-g1-001');
+  assert.equal(
+    nextQuestionId(existing, { subject: 'math', grade: 3, edition: 'sjb' }),
+    'math-sjb-g3-001'
+  );
+});
+
+test('教材版本：同科不同版本题目并存，去重与 ID 按版本隔离', async (t) => {
+  const tmp = await makeTemp(t);
+  const options = { dbPath: tmp.dbPath, seedPath: tmp.seedPath, legacyPath: tmp.legacyPath };
+  const res = await saveQuestions(
+    [
+      { subject: 'math', edition: 'rjb', grade: 3, stem: '24 × 3 = ?', options: ['62', '72', '82', '69'], answer: 1, explain: '' },
+      { subject: 'math', edition: 'sjb', grade: 3, stem: '24 × 3 = ?', options: ['62', '72', '82', '69'], answer: 1, explain: '' },
+      { subject: 'english', edition: 'yl', grade: 3, stem: 'Hello, I am Mike.', options: ['你好', '再见', '谢谢', '对不起'], answer: 0, explain: '' }
+    ],
+    options
+  );
+  assert.equal(res.added, 3);
+  assert.equal(res.skippedDuplicates, 0);
+  assert.deepEqual(res.ids, ['math-g3-001', 'math-sjb-g3-001', 'english-yl-g3-001']);
+
+  const sjb = await listQuestions({ ...options, edition: 'sjb' });
+  assert.equal(sjb.total, 1);
+  assert.equal(sjb.questions[0].edition, 'sjb');
+  const yl = await listQuestions({ ...options, edition: 'yl' });
+  assert.equal(yl.total, 1);
+  assert.equal(yl.questions[0].id, 'english-yl-g3-001');
+
+  const ov = await getOverview(options);
+  assert.equal(ov.total, 3);
+  assert.deepEqual(ov.byEdition.rjb.subjects, { chinese: 0, math: 1, english: 0 });
+  assert.equal(ov.byEdition.sjb.total, 1);
+  assert.equal(ov.byEdition.yl.total, 1);
+
+  // 同版本内重复题干仍会被跳过
+  const dup = await saveQuestions(
+    [{ subject: 'math', edition: 'sjb', grade: 3, stem: '24 × 3 = ?', options: ['1', '2'], answer: 0, explain: '' }],
+    options
+  );
+  assert.equal(dup.added, 0);
+  assert.equal(dup.skippedDuplicates, 1);
+
+  // 非法版本组合被拒绝
+  await assert.rejects(
+    () => saveQuestions([{ subject: 'chinese', edition: 'sjb', grade: 3, stem: '测试', options: ['A', 'B'], answer: 0 }], options),
+    (error) => error.code === 'VALIDATION_FAILED'
+  );
 });

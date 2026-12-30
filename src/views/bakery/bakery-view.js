@@ -6,7 +6,7 @@
 import { clear, el } from '../../core/dom.js';
 import { SUBJECT_NAMES } from '../../core/labels.js';
 import { createQuizCard } from '../../core/quiz-card.js';
-import { createQuestionDeck, loadQuestionBank } from '../../core/question-pool.js';
+import { createQuestionDeck, loadQuestionBank, reportQuestionResult } from '../../core/question-pool.js';
 import { loadGameState, saveGameState } from '../../core/game-state.js';
 import { DESSERTS, getDessert } from './menu.js';
 import {
@@ -554,6 +554,7 @@ export function mountBakery(root, ctx) {
       continueLabel: '出炉啦',
       onDone: (result) => {
         if (destroyed) return;
+        reportQuestionResult(question, result.correct);
         lastBakeCorrect = result.correct;
         const { tip } = recordBakeAnswer(state, result.correct);
         shift.correct += result.correct ? 1 : 0;
@@ -606,7 +607,7 @@ export function mountBakery(root, ctx) {
       if (destroyed) return;
       state = saved;
       if (bank) {
-        deck = createQuestionDeck(bank, { grade: ctx.settings.grade });
+        deck = createQuestionDeck(bank, { grade: ctx.settings.grade, editions: ctx.settings.editions });
         if (deck.total() === 0) bankError = new Error('当前年级暂无题目');
       }
     } catch (error) {

@@ -8,7 +8,7 @@ import http from 'node:http';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ensureBank, readBank } from './lib/question-bank.mjs';
+import { QuestionBankError, ensureBank, readBank, recordQuestionResult } from './lib/question-bank.mjs';
 import {
   SettingsError,
   getQuizBestMap,
@@ -23,6 +23,15 @@ import {
   saveGameState,
   validateGameId
 } from './lib/game-state-store.mjs';
+import {
+  FlowerStoreError,
+  createFlower,
+  deleteFlower,
+  ensureFlowers,
+  getFlower,
+  listFlowers,
+  updateFlower
+} from './lib/flower-store.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const SRC_ROOT = path.join(ROOT, 'src');
@@ -36,6 +45,7 @@ const MIME_TYPES = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml; charset=utf-8',
   '.png': 'image/png',
+  '.webp': 'image/webp',
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8'
 };
@@ -149,8 +159,14 @@ function safeSrcPath(decodedPath) {
 /* ------------------------------------------------------------------ */
 
 function handleStoreError(res, error, label, fallbackMessage) {
-  if ((error instanceof SettingsError || error instanceof GameStateError) && error.code === 'INVALID_INPUT') {
+  if ((error instanceof SettingsError || error instanceof GameStateError || error instanceof FlowerStoreError) && error.code === 'INVALID_INPUT') {
     sendJson(res, 400, { error: error.message, code: error.code });
+    return;
+  }
+  if (error instanceof FlowerStoreError) {
+    const status = error.code === 'NOT_FOUND' ? 404 : error.code === 'CONFLICT' ? 409 : 500;
+    sendJson(res, status, status === 500 ? { error: fallbackMessage } : { error: error.message, code: error.code });
+    if (status === 500) process.stderr.write(`[jsygames] ${label} error: ${error?.stack ?? error}\n`);
     return;
   }
   process.stderr.write(`[jsygames] ${label} error: ${error?.stack ?? error}\n`);
@@ -210,6 +226,34 @@ async function handleApi(req, res, pathname) {
       return;
     }
 
+    if (pathname === '/api/question-result') {
+      if (req.method === 'POST') {
+        const body = await readJsonBody(req);
+        if (body.error) {
+          sendJson(res, body.error.status, { error: body.error.message });
+          return;
+        }
+        try {
+          sendJson(res, 200, await recordQuestionResult(body.value.id, body.value.correct));
+        } catch (error) {
+          if (error instanceof QuestionBankError && error.code === 'INVALID_INPUT') {
+            sendJson(res, 400, { error: error.message, code: error.code });
+            return;
+          }
+          if (error instanceof QuestionBankError && error.code === 'NOT_FOUND') {
+            sendJson(res, 404, { error: error.message, code: error.code });
+            return;
+          }
+          process.stderr.write(`[jsygames] question-result error: ${error?.stack ?? error}\n`);
+          if (!res.headersSent) sendJson(res, 500, { error: '作答记录失败' });
+          else res.end();
+        }
+        return;
+      }
+      sendJson(res, 405, { error: 'Method Not Allowed' }, { Allow: 'POST' });
+      return;
+    }
+
     if (pathname.startsWith('/api/game-state/')) {
       let game;
       try {
@@ -239,6 +283,63 @@ async function handleApi(req, res, pathname) {
       return;
     }
 
+    if (pathname === '/api/flowers' || pathname.startsWith('/api/flowers/')) {
+      const rest = pathname.slice('/api/flowers'.length);
+      let flowerId = null;
+      if (rest !== '') {
+        if (!rest.startsWith('/')) {
+          sendJson(res, 404, { error: 'Not Found' });
+          return;
+        }
+        try {
+          flowerId = decodeURIComponent(rest.slice(1));
+        } catch {
+          sendJson(res, 400, { error: '无效的花朵 ID' });
+          return;
+        }
+      }
+      try {
+        if (flowerId === null) {
+          if (req.method === 'GET' || req.method === 'HEAD') {
+            sendJson(res, 200, listFlowers());
+            return;
+          }
+          if (req.method === 'POST') {
+            const body = await readJsonBody(req);
+            if (body.error) {
+              sendJson(res, body.error.status, { error: body.error.message });
+              return;
+            }
+            sendJson(res, 201, createFlower(body.value ?? body));
+            return;
+          }
+          sendJson(res, 405, { error: 'Method Not Allowed' }, { Allow: 'GET, HEAD, POST' });
+          return;
+        }
+        if (req.method === 'GET' || req.method === 'HEAD') {
+          sendJson(res, 200, getFlower(flowerId));
+          return;
+        }
+        if (req.method === 'PUT') {
+          const body = await readJsonBody(req);
+          if (body.error) {
+            sendJson(res, body.error.status, { error: body.error.message });
+            return;
+          }
+          sendJson(res, 200, updateFlower(flowerId, body.value ?? body));
+          return;
+        }
+        if (req.method === 'DELETE') {
+          sendJson(res, 200, deleteFlower(flowerId));
+          return;
+        }
+        sendJson(res, 405, { error: 'Method Not Allowed' }, { Allow: 'GET, HEAD, PUT, DELETE' });
+      } catch (error) {
+        handleStoreError(res, error, 'flowers', '花朵数据保存失败');
+      }
+      return;
+    }
+
     sendJson(res, 404, { error: 'Not Found' });
   } catch (error) {
     process.stderr.write(`[jsygames] api fatal error: ${error?.stack ?? error}\n`);
@@ -263,7 +364,14 @@ async function handleRequest(req, res) {
     return;
   }
 
-  if (pathname === '/api/settings' || pathname === '/api/quiz-best' || pathname.startsWith('/api/game-state/')) {
+  if (
+    pathname === '/api/settings' ||
+    pathname === '/api/quiz-best' ||
+    pathname === '/api/question-result' ||
+    pathname.startsWith('/api/game-state/') ||
+    pathname === '/api/flowers' ||
+    pathname.startsWith('/api/flowers/')
+  ) {
     await handleApi(req, res, pathname);
     return;
   }
@@ -329,6 +437,7 @@ const port = parsePort(process.argv.slice(2));
 const host = process.env.HOST || '127.0.0.1';
 
 await ensureBank();
+await ensureFlowers();
 
 const server = http.createServer((req, res) => {
   handleRequest(req, res).catch((error) => {

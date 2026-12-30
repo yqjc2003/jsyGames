@@ -1,8 +1,9 @@
 /**
- * 魔法花园 Canvas 场景绘制：天空、云朵、远山、栅栏、8 个花圃、10 种程序化花卉、蝴蝶与光点特效。
+ * 魔法花园 Canvas 场景绘制：天空、云朵、远山、栅栏、8 个花圃、30 种程序化花卉、蝴蝶与光点特效。
  * 固定逻辑尺寸 960×600，按画布像素比缩放，不加载任何图片。
  */
 import { getFlower } from './flowers.js';
+import { drawStageImage, onStageImageReady } from './flower-images.js';
 import { PLOT_COUNT } from './logic.js';
 
 export const GARDEN_DESIGN = Object.freeze({ width: 960, height: 600 });
@@ -34,7 +35,7 @@ const COLORS = {
 const PLOT_COLUMNS = 4;
 const PLOT_ROWS = 2;
 const PLOT_CX = [168, 376, 584, 792];
-const PLOT_CY = [402, 526];
+const PLOT_CY = [347, 545];
 const PLOT_RX = 80;
 const PLOT_RY = 31;
 
@@ -64,7 +65,7 @@ export function plotIndexAt(x, y) {
     if (plot.index >= PLOT_COUNT) continue;
     const dx = (x - plot.cx) / (plot.rx + 8);
     const dy = (y - (plot.cy - 12)) / (plot.ry + 34);
-    if (dx * dx + dy * dy <= 1) return plot.index;
+    if ((Math.abs(x - plot.cx) <= 80 && y >= plot.cy - 130 && y <= plot.cy + 46) || dx * dx + dy * dy <= 1) return plot.index;
   }
   return -1;
 }
@@ -600,11 +601,12 @@ function drawBloom(ctx, style, palette) {
  */
 export function drawFlower(ctx, flower, stage, cx, baseY, scale = 1, time = 0, phase = 0) {
   if (!flower) return;
-  const p = flower.palette;
   const maxStage = flower.stages;
   const clamped = Math.max(0, Math.min(maxStage, stage));
-  const bloomed = clamped >= maxStage;
   const f = clamped === 0 ? 0.14 : clamped / maxStage;
+  if (drawStageImage(ctx, flower, clamped, cx, baseY, (28 + 72 * f) * scale)) return true;
+  const p = flower.palette;
+  const bloomed = clamped >= maxStage;
   const stemLen = (16 + 76 * f) * scale;
   const sway = Math.sin(time * 1.5 + phase) * 3 * f * scale;
   const leafScale = scale;
@@ -685,6 +687,7 @@ export function drawFlower(ctx, flower, stage, cx, baseY, scale = 1, time = 0, p
   }
   ctx.restore();
   ctx.restore();
+  return false;
 }
 
 /* ------------------------------------------------------------------ */
@@ -782,6 +785,10 @@ export function drawGarden(ctx, state, view = {}) {
   const fx = view.fx ?? [];
 
   ctx.clearRect(0, 0, width, height);
+  if (view.world?.draw(ctx, state, time, hoverPlot, pressPlot)) {
+    drawFx(ctx, fx, time);
+    return;
+  }
   drawSky(ctx, time);
   drawHills(ctx);
 
@@ -860,5 +867,8 @@ export function renderFlowerThumb(canvas, flower, options = {}) {
   // 底部小土堆
   ellipse(ctx, cssWidth / 2, cssHeight - 8, 26, 6.5, 0, 'rgba(200, 143, 95, 0.45)');
   const scale = Math.min(cssWidth, cssHeight) / 128;
-  drawFlower(ctx, flower, flower.stages, cssWidth / 2, cssHeight - 8, scale, options.time ?? 0, 0.6);
+  const drawn = drawFlower(ctx, flower, flower.stages, cssWidth / 2, cssHeight - 8, scale, options.time ?? 0, 0.6);
+  if (!drawn) {
+    onStageImageReady(flower, flower.stages, () => renderFlowerThumb(canvas, flower, options));
+  }
 }

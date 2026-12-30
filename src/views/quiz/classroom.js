@@ -574,7 +574,7 @@ function blinkAmount(index, time, reducedMotion) {
 }
 
 function drawStudentLocal(ctx, index, state, time, options) {
-  const student = STUDENTS[index];
+  const student = options.roster[index];
   const { reducedMotion, selected, hovered, scale } = options;
   const raise = Math.min(1, Math.max(0, state.raise));
   const stand = Math.min(1, Math.max(0, state.stand));
@@ -698,7 +698,7 @@ export function createClassroom(canvas, options = {}) {
         ctx.save();
         ctx.translate(item.x, item.baseY);
         ctx.scale(item.scale, item.scale);
-        drawStudentLocal(ctx, item.index, state, time, {
+        drawStudentLocal(ctx, item.index, state, time, { roster: options.roster ?? STUDENTS,
           reducedMotion,
           selected: selected === item.index,
           hovered: hovered === item.index && state.raise > 0.25,

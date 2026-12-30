@@ -11,7 +11,14 @@ import {
   previewQuestions,
   saveQuestions
 } from '../lib/question-bank.mjs';
-import { GRADES, SUBJECTS, SUBJECT_LABELS } from '../lib/question-schema.mjs';
+import {
+  EDITIONS,
+  EDITION_LABELS,
+  EDITIONS_BY_SUBJECT,
+  GRADES,
+  SUBJECTS,
+  SUBJECT_LABELS
+} from '../lib/question-schema.mjs';
 
 const QUESTION_PROPERTIES = {
   id: {
@@ -28,6 +35,12 @@ const QUESTION_PROPERTIES = {
     type: 'integer',
     enum: GRADES,
     description: '年级：1–6 的整数。'
+  },
+  edition: {
+    type: 'string',
+    enum: EDITIONS,
+    description:
+      '教材版本，可选，缺省 rjb（人教/统编版）。math 可选 rjb/sjb（苏教版），english 可选 rjb/yl（译林版），chinese 仅 rjb。'
   },
   stem: {
     type: 'string',
@@ -62,6 +75,8 @@ export const SCHEMA_GUIDE = {
   description: 'jsyGames「老师点名」题库格式说明。',
   subjects: SUBJECT_LABELS,
   grades: GRADES,
+  editions: EDITION_LABELS,
+  editionsBySubject: EDITIONS_BY_SUBJECT,
   fields: [
     {
       name: 'id',
@@ -82,6 +97,14 @@ export const SCHEMA_GUIDE = {
       required: true,
       values: GRADES,
       description: '年级（1–6）。'
+    },
+    {
+      name: 'edition',
+      type: 'string',
+      required: false,
+      default: 'rjb',
+      values: EDITIONS,
+      description: '教材版本：rjb=人教/统编版（默认），sjb=苏教版（仅 math），yl=译林版（仅 english）。'
     },
     {
       name: 'stem',
@@ -106,14 +129,22 @@ export const SCHEMA_GUIDE = {
       type: 'string',
       required: false,
       description: '解析，建议填写；为空不阻断保存。'
+    },
+    {
+      name: 'weight',
+      type: 'number',
+      required: false,
+      readOnly: true,
+      description: '运行时出题权重（只读，初始 1.0）：答对降低、答错升高，由答题记录接口维护；保存题目时不能写入。'
     }
   ],
   rules: [
     '所有题目统一为选择题，英语题干与选项均为文本，不含听力。',
-    '同 subject + grade 下，题干经去空白、全角转半角、转小写后相同即视为重复；没有 id 的重复题会被跳过。',
+    '同 subject + edition + grade 下，题干经去空白、全角转半角、转小写后相同即视为重复；不同教材版本允许同题干并存；没有 id 的重复题会被跳过。',
     '批量保存是全有或全无：任意一条校验失败，整批都不会写入。',
     '带 id 且题库中已存在该 id 的题目按更新处理（upsert 模式）；append 模式下已存在的 id 会报错。',
-    '保存后网页刷新即可看到新题，无需重启服务。'
+    '保存后网页刷新即可看到新题，无需重启服务。',
+    '题目 weight 是只读的运行时出题权重（初始 1.0，答对降权、答错提权），由答题结果自动更新，不能通过 save_questions 写入。'
   ],
   example: {
     subject: 'math',
@@ -156,12 +187,13 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'list_questions',
     description:
-      '分页列出题目摘要（id、subject、grade、stem、options），可按年级和科目筛选，用于浏览或确认已有题目。完整答案与解析请用 get_question。',
+      '分页列出题目摘要（id、subject、edition、grade、stem、options、weight），可按年级、科目和教材版本筛选，用于浏览或确认已有题目。完整答案与解析请用 get_question。',
     inputSchema: {
       type: 'object',
       properties: {
         grade: { type: 'integer', enum: GRADES, description: '可选，按年级筛选（1–6）。' },
         subject: { type: 'string', enum: SUBJECTS, description: '可选，按科目筛选。' },
+        edition: { type: 'string', enum: EDITIONS, description: '可选，按教材版本筛选（rjb/sjb/yl）。' },
         limit: { type: 'integer', minimum: 1, maximum: 200, default: 50, description: '每页条数，默认 50，最大 200。' },
         offset: { type: 'integer', minimum: 0, default: 0, description: '跳过的条数，默认 0。' }
       },
@@ -170,7 +202,7 @@ export const TOOL_DEFINITIONS = [
   },
   {
     name: 'get_question',
-    description: '按 id 获取一道题的完整内容（含 options、answer、explain）。',
+    description: '按 id 获取一道题的完整内容（含 options、answer、explain 与只读 weight）。',
     inputSchema: {
       type: 'object',
       properties: {
@@ -271,8 +303,8 @@ const HANDLERS = {
   },
 
   async list_questions(args) {
-    const { grade, subject, limit, offset } = args;
-    return ok(await listQuestions({ grade, subject, limit, offset }));
+    const { grade, subject, edition, limit, offset } = args;
+    return ok(await listQuestions({ grade, subject, edition, limit, offset }));
   },
 
   async get_question(args) {

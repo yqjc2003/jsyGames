@@ -1,6 +1,6 @@
 /**
  * 梦幻换装屋的纯逻辑（可在 Node 中单测，不依赖 DOM）：
- * - 搭配单品（发型/裙子/配饰/鞋子/背景），实时判断主题要求是否满足
+ * - 搭配单品（发型/服装/头饰/配饰/背景），实时判断主题要求是否满足
  * - 灵感星：答对灵感题 +1；首次完成主题走秀 +3，重玩 +1
  * - 灵感星可解锁衣柜里带价格的新单品
  */
@@ -115,19 +115,51 @@ export function evaluateRequirement(requirement, outfit) {
   };
 }
 
+/** 国风 / 现代 / 宫廷 / 童话 风格标签：与单品的 style 字段一一对应 */
+export const STYLE_TAGS = ['guofeng', 'modern', 'palace', 'fairytale'];
+
+/** 单品的风格标签（不戴配饰 / 背景不参与风格判定） */
+export function itemStyle(item) {
+  if (!item || item.category === 'background') return null;
+  const style = item.style && item.style !== 'none' ? item.style : null;
+  return style && STYLE_TAGS.includes(style) ? style : null;
+}
+
+/**
+ * 当前搭配用到的风格（按 服装 → 头饰 → 配饰 的顺序去重）。
+ * 发型只有国风 / 现代两种，背景只做场景，都不参与风格判定，避免「宫廷 / 童话」主题被发型误判。
+ */
+export function outfitStyles(outfit) {
+  const styles = [];
+  for (const category of ['dress', 'headwear', 'accessory']) {
+    const style = itemStyle(currentItemOf(outfit, category));
+    if (style && !styles.includes(style)) styles.push(style);
+  }
+  return styles;
+}
+
 export function evaluateTheme(themeOrId, outfit) {
   const theme = typeof themeOrId === 'string' ? getTheme(themeOrId) : themeOrId;
-  if (!theme) return { theme: null, items: [], metCount: 0, total: 0, complete: false, missingLabels: [] };
+  if (!theme) {
+    return { theme: null, items: [], metCount: 0, total: 0, complete: false, missingLabels: [], styleTags: [], mixed: false, styleOk: false };
+  }
   const items = theme.requirements.map((requirement) => evaluateRequirement(requirement, outfit));
   const metCount = items.reduce((sum, entry) => sum + (entry.met ? 1 : 0), 0);
   const missingLabels = items.filter((entry) => !entry.met).map((entry) => entry.label);
+  // 风格判定：搭配里的风格都落在主题接受的风格里，混入了其他风格就不算通过
+  const styleTags = outfitStyles(outfit);
+  const allowed = Array.isArray(theme.styles) ? theme.styles : STYLE_TAGS;
+  const styleOk = styleTags.every((style) => allowed.includes(style));
   return {
     theme,
     items,
     metCount,
     total: items.length,
     complete: metCount === items.length,
-    missingLabels
+    missingLabels,
+    styleTags,
+    mixed: styleTags.length > 1,
+    styleOk
   };
 }
 

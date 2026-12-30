@@ -6,7 +6,11 @@
 const SETTINGS_KEY = 'jsygames.settings.v1';
 const QUIZ_BEST_KEY = 'jsygames.quizBest.v1';
 
-export const DEFAULT_SETTINGS = Object.freeze({ grade: 3, sound: true });
+export const DEFAULT_SETTINGS = Object.freeze({
+  grade: 3,
+  sound: true,
+  editions: Object.freeze({ chinese: 'rjb', math: 'rjb', english: 'rjb' })
+});
 
 /* ------------------------------------------------------------------ */
 /* 本地缓存（回退用）                                                   */
@@ -35,7 +39,13 @@ export function normalizeSettings(input) {
   const source = input && typeof input === 'object' ? input : {};
   const grade = Number.isInteger(source.grade) && source.grade >= 1 && source.grade <= 6 ? source.grade : DEFAULT_SETTINGS.grade;
   const sound = typeof source.sound === 'boolean' ? source.sound : DEFAULT_SETTINGS.sound;
-  return { grade, sound };
+  const rawEditions = source.editions && typeof source.editions === 'object' ? source.editions : {};
+  const editions = {
+    chinese: 'rjb',
+    math: ['rjb', 'sjb'].includes(rawEditions.math) ? rawEditions.math : DEFAULT_SETTINGS.editions.math,
+    english: ['rjb', 'yl'].includes(rawEditions.english) ? rawEditions.english : DEFAULT_SETTINGS.editions.english
+  };
+  return { grade, sound, editions };
 }
 
 export function readCachedSettings() {

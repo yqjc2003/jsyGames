@@ -1,3 +1,6 @@
+import { pages } from '../../core/pages.js'
+import { meadow } from './meadow.js'
+import { workshop, picture } from './bouquet.js'
 /**
  * 魔法花园（#/garden）：
  * 点空花圃播种 → 点花苗浇水（答对一题，花苗长大一阶段）→ 盛开后点击收获进图鉴。
@@ -5,9 +8,11 @@
  */
 import { clear, el } from '../../core/dom.js';
 import { createQuizCard } from '../../core/quiz-card.js';
-import { createQuestionDeck, loadQuestionBank } from '../../core/question-pool.js';
+import { createQuestionDeck, loadQuestionBank, reportQuestionResult } from '../../core/question-pool.js';
 import { loadGameState, saveGameState } from '../../core/game-state.js';
-import { FLOWERS, RARITY, getFlower } from './flowers.js';
+import { FLOWERS, RARITY, getFlower, loadFlowerCatalog } from './flowers.js';
+import { preloadFlowerImages } from './flower-images.js';
+import { buildFlowerDetail } from './flower-detail.js';
 import {
   PLOT_COUNT,
   checkPlant,
@@ -37,12 +42,15 @@ export function mountGarden(root, ctx) {
   let viewTime = 0;
   let rafId = null;
   let lastTs = 0;
-  let canvasContext = null;
+  const world=meadow(); let canvasContext = null;
   let canvasDpr = 1;
   let reducedMotion = false;
 
-  let modalMode = null; // 'seed' | 'codex' | null
+  let modalMode = null; // 'seed' | 'codex' | 'detail' | 'studio' | null
   let pendingPlot = -1;
+  let detailFlower = null;
+  let seedQuery = '';
+  const seedPage = { index: 0 };
   let toastTimer = null;
   let retryTimer = null;
   let completeCelebrated = false;
@@ -75,8 +83,8 @@ export function mountGarden(root, ctx) {
 
   const sunValueEl = el('b', {}, String(garden.sun));
   const waterValueEl = el('b', {}, String(garden.water));
-  const codexCountEl = el('b', {}, '0/10');
-  const codexCountBottomEl = el('b', {}, '0/10');
+  const codexCountEl = el('b', {}, '0/30');
+  const codexCountBottomEl = el('b', {}, '0/30');
   const statCorrectEl = el('b', {}, '0');
 
   const openCodex = () => {
@@ -123,18 +131,18 @@ export function mountGarden(root, ctx) {
       el(
         'div',
         { class: 'garden-intro' },
-        el('h1', { class: 'garden-heading' }, '小仙女的魔法花园'),
-        el('p', { class: 'garden-sub' }, '点空花圃播种，点花苗浇水答题——答对一题，花就长大一点，盛开后收进图鉴。')
+        el('h1', { class: 'garden-heading' }, '晨光花圃'),
+        el('p', { class: 'garden-sub' }, '选一块空地播种，答题浇水，花开后收获插花。')
       ),
       el(
         'div',
         { class: 'garden-resources' },
+        el('button',{class:'garden-codex-btn',onclick:()=>{if(ready)openModal('studio')}},'插花工坊'),
         el('span', { class: 'res-chip res-sun' }, el('span', { class: 'res-icon', 'aria-hidden': 'true' }, '☀'), '阳光', sunValueEl),
         el('span', { class: 'res-chip res-water' }, el('span', { class: 'res-icon', 'aria-hidden': 'true' }, '💧'), '雨露', waterValueEl),
         el(
           'button',
           { type: 'button', class: 'garden-codex-btn', onclick: openCodex },
-          el('span', { 'aria-hidden': 'true' }, '📖'),
           '图鉴',
           codexCountEl
         )
@@ -228,16 +236,32 @@ export function mountGarden(root, ctx) {
     modalMode = mode;
     modalLayer.hidden = false;
     document.body.classList.add('qcard-open');
-    if (mode === 'seed') {
+    if(mode==='studio'){
+      modalTitleEl.textContent='花艺工坊'
+      modalNoteEl.textContent='每束最多 15 枝。拖动花朵调整位置，滑动旋转条改变朝向。'
+      modalBodyEl.replaceChildren(workshop(garden,persist))
+    } else if (mode === 'seed') {
       modalTitleEl.textContent = '选一颗种子种下';
       modalNoteEl.textContent = `播种消耗阳光与雨露，答对题目让花苗长大。当前 ☀ ${garden.sun} · 💧 ${garden.water}`;
-      modalBodyEl.replaceChildren(buildSeedGrid());
+      modalBodyEl.replaceChildren(buildSeedPicker());
+    } else if (mode === 'detail' && detailFlower) {
+      modalTitleEl.textContent = `${detailFlower.name} · ${detailFlower.en}`;
+      modalNoteEl.textContent = '选择一个生长阶段，看看它从幼苗到开花的变化。';
+      modalBodyEl.replaceChildren(
+        buildFlowerDetail(detailFlower, {
+          toast: showToast,
+          onChange: () => {
+            if (modalMode === 'seed') modalBodyEl.replaceChildren(buildSeedPicker());
+            else if (modalMode === 'codex') modalBodyEl.replaceChildren(buildCodexGrid());
+          }
+        })
+      );
     } else {
       const progress = gardenProgress(garden);
       modalTitleEl.textContent = `花园图鉴 ${progress.collected}/${progress.total}`;
       modalNoteEl.textContent = progress.complete
-        ? '全部 10 种花都收集齐啦！你就是花园小仙女。'
-        : '种下花苗并答对题目让它盛开，收获后就能点亮对应图鉴。';
+        ? `全部 ${progress.total} 种花都收集齐啦！你就是花园小仙女。`
+        : '收获后点亮图鉴。选择花朵，查看花语和生长过程。';
       modalBodyEl.replaceChildren(buildCodexGrid());
     }
     try {
@@ -264,9 +288,9 @@ export function mountGarden(root, ctx) {
     closeModal();
   });
 
-  function buildSeedGrid() {
+  function buildSeedGrid(list) {
     const grid = el('div', { class: 'seed-grid' });
-    for (const flower of FLOWERS) {
+    for (const flower of list) {
       const check = checkPlant(garden, pendingPlot >= 0 ? pendingPlot : 0, flower.id);
       const affordable = check.reason !== 'no-sun' && check.reason !== 'no-water';
       const count = garden.collection[flower.id] ?? 0;
@@ -284,6 +308,8 @@ export function mountGarden(root, ctx) {
         },
         thumb,
         el('span', { class: 'seed-name' }, flower.name),
+        el('span', { class: 'seed-en' }, flower.en),
+        el('span', { class: 'seed-meaning' }, flower.meaning),
         el('span', { class: `rarity-pill rarity--${rarity.tone}` }, rarity.label),
         el(
           'span',
@@ -295,7 +321,34 @@ export function mountGarden(root, ctx) {
       );
       grid.appendChild(card);
     }
-    return grid;
+    return pages(grid, 6, seedPage);
+  }
+
+  function buildSeedPicker() {
+    const resultWrap = el('div');
+    const search = el('input', {
+      type: 'search',
+      class: 'flower-search',
+      placeholder: '搜索花名 / 花语 / 英文名…',
+      value: seedQuery,
+      oninput: () => {
+        seedQuery = search.value.trim().toLowerCase();
+        seedPage.index = 0;
+        resultWrap.replaceChildren(buildSeedGrid(filterFlowers(seedQuery)));
+      }
+    });
+    const info = el('p', { class: 'flower-search-info' }, `共 ${FLOWERS.length} 种花可选`);
+    resultWrap.appendChild(buildSeedGrid(filterFlowers(seedQuery)));
+    return el('div', { class: 'flower-picker' }, el('div', { class: 'flower-search-bar' }, search, info), resultWrap);
+  }
+
+  function filterFlowers(query) {
+    if (!query) return FLOWERS;
+    return FLOWERS.filter((flower) =>
+      [flower.name, flower.en, flower.meaning, flower.enMeaning].some((text) =>
+        String(text ?? '').toLowerCase().includes(query)
+      )
+    );
   }
 
   function handlePlant(flowerId) {
@@ -327,7 +380,25 @@ export function mountGarden(root, ctx) {
       grid.appendChild(
         el(
           'article',
-          { class: `codex-item${collected ? '' : ' is-locked'}`, dataset: { flower: flower.id } },
+          {
+            class: `codex-item${collected ? '' : ' is-locked'}`,
+            dataset: { flower: flower.id },
+            role: 'button',
+            tabindex: '0',
+            'aria-label': `查看${flower.name}的花语与各阶段图片`,
+            onclick: () => {
+              ctx.audio.play('click');
+              detailFlower = flower;
+              openModal('detail');
+            },
+            onkeydown: (event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                detailFlower = flower;
+                openModal('detail');
+              }
+            }
+          },
           el('div', { class: 'codex-thumb' }, thumb),
           el(
             'div',
@@ -339,12 +410,12 @@ export function mountGarden(root, ctx) {
               el('span', { class: `rarity-pill rarity--${rarity.tone}` }, rarity.label)
             ),
             el('p', { class: 'codex-meta' }, collected ? `已收集 · 收获 ${count} 次` : `未收集 · 种下并答对 ${flower.stages} 题开花`),
-            el('p', { class: 'codex-lore' }, collected ? flower.lore : `小提示：需要 ☀ ${flower.cost.sun} · 💧 ${flower.cost.water}`)
+            el('p', { class: 'codex-lore' }, collected ? flower.lore : `花语：${flower.meaning} · ${flower.enMeaning}`)
           )
         )
       );
     }
-    return grid;
+    return pages(grid,6);
   }
 
   /* ------------------------------------------------------------------ */
@@ -390,6 +461,7 @@ export function mountGarden(root, ctx) {
       continueLabel: '继续',
       onDone: (result) => {
         if (destroyed) return;
+        reportQuestionResult(question, result.correct);
         const res = tendPlot(garden, plotIndex, result.correct);
         if (!res.ok) return;
         updateHud();
@@ -434,7 +506,7 @@ export function mountGarden(root, ctx) {
     if (progress.complete && !completeCelebrated) {
       completeCelebrated = true;
       setTimeout(() => {
-        if (!destroyed) showToast('🏆 太厉害了！10 种花全部收进图鉴，你就是花园小仙女！', 4200);
+        if (!destroyed) showToast(`🏆 太厉害了！${progress.total} 种花全部收进图鉴，你就是花园小仙女！`, 4200);
       }, 1200);
     }
   }
@@ -513,7 +585,17 @@ export function mountGarden(root, ctx) {
   function drawFrame() {
     if (!canvasContext) return;
     canvasContext.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0);
-    drawGarden(canvasContext, garden, { time: viewTime, hoverPlot, pressPlot, fx });
+    drawGarden(canvasContext, garden, { world,time: viewTime, hoverPlot, pressPlot, fx });
+    if(garden.display){
+      const book=garden.books.find(b=>b.id===garden.display)
+      if(book){
+        canvasContext.save()
+        canvasContext.translate(394,26)
+        canvasContext.scale(.45,.45)
+        picture(canvasContext,book)
+        canvasContext.restore()
+      }
+    }
     fx = fx.filter((item) => viewTime - item.born < (item.life ?? 0.9) + 0.1);
   }
 
@@ -539,12 +621,14 @@ export function mountGarden(root, ctx) {
         loadQuestionBank().catch((error) => {
           bankError = error;
           return null;
-        })
+        }),
+        loadFlowerCatalog()
       ]);
       if (destroyed) return;
       garden = saved;
+      preloadFlowerImages(garden.plots.filter(Boolean).map(p => getFlower(p.flowerId)).filter(Boolean));
       if (bank) {
-        deck = createQuestionDeck(bank, { grade: ctx.settings.grade });
+        deck = createQuestionDeck(bank, { grade: ctx.settings.grade, editions: ctx.settings.editions });
         if (deck.total() === 0) bankError = new Error('当前年级暂无题目');
       }
     } catch (error) {
@@ -567,7 +651,7 @@ export function mountGarden(root, ctx) {
 
   return {
     destroy() {
-      destroyed = true;
+      destroyed = true;world?.destroy();
       if (rafId !== null) cancelAnimationFrame(rafId);
       if (toastTimer) clearTimeout(toastTimer);
       if (retryTimer) clearTimeout(retryTimer);

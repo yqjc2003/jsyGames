@@ -6,6 +6,7 @@
 import { clear, el } from '../../core/dom.js';
 import { SUBJECT_NAMES } from '../../core/labels.js';
 import { createQuizCard } from '../../core/quiz-card.js';
+import { createQuestionDeck, loadQuestionBank, reportQuestionResult } from '../../core/question-pool.js';
 import { loadGameState, saveGameState } from '../../core/game-state.js';
 import {
   CASE_LIST,
@@ -41,6 +42,7 @@ export function mountDetective(root, ctx) {
   let destroyed = false;
   let ready = false;
   let state = createDetectiveState();
+  let decks = null;
   let view = 'list';
   let activeCaseId = null;
   let accusedWrongId = null;
@@ -606,12 +608,13 @@ export function mountDetective(root, ctx) {
     if (!caseDef || !progress || progress.solved || progress.revealed[clueIndex]) return;
     const clue = caseDef.clues[clueIndex];
     if (!clue) return;
-    const subjectName = SUBJECT_NAMES[clue.subject] ?? '小';
+    const question = decks?.[clue.subject]?.next() ?? clue.question;
+    const subjectName = SUBJECT_NAMES[question.subject] ?? SUBJECT_NAMES[clue.subject] ?? '小';
     ctx.audio.unlock();
     ctx.audio.play('click');
 
     quizCard.open({
-      question: clue.question,
+      question,
       kicker: '寻找线索',
       lead: `解开这道${subjectName}题，就能找到第 ${clueIndex + 1} 条线索。第一次就答对，还能拿到 1 颗推理星！`,
       dismissible: true,
@@ -619,6 +622,7 @@ export function mountDetective(root, ctx) {
       continueLabel: '收下线索',
       onDone: (result) => {
         if (destroyed) return;
+        reportQuestionResult(question, result.correct);
         const res = recordClueResult(state, caseId, clueIndex, result.correct);
         if (!res.ok) return;
         persist();
@@ -677,15 +681,24 @@ export function mountDetective(root, ctx) {
   /* ------------------------------------------------------------------ */
 
   async function init() {
-    try {
-      const saved = await loadGameState(GAME_ID, normalizeDetectiveState);
-      if (destroyed) return;
-      state = saved;
-    } catch (error) {
-      if (destroyed) return;
-      console.warn('读取侦探社进度失败，先使用默认进度。', error);
-    }
+    const [saved, bank] = await Promise.all([
+      loadGameState(GAME_ID, normalizeDetectiveState).catch((error) => {
+        if (!destroyed) console.warn('读取侦探社进度失败，先使用默认进度。', error);
+        return null;
+      }),
+      loadQuestionBank().catch(() => null)
+    ]);
     if (destroyed) return;
+    if (saved) state = saved;
+    if (bank) {
+      const grade = ctx.settings.grade;
+      const editions = ctx.settings.editions;
+      decks = {
+        chinese: createQuestionDeck(bank, { grade, subjects: ['chinese'], editions }),
+        math: createQuestionDeck(bank, { grade, subjects: ['math'], editions }),
+        english: createQuestionDeck(bank, { grade, subjects: ['english'], editions })
+      };
+    }
     ready = true;
     renderAll();
   }

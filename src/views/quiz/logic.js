@@ -2,6 +2,7 @@
  * 老师点名纯函数逻辑（无 DOM，可在 Node 中单测）。
  */
 import { randInt, shuffle } from '../../core/rng.js';
+import { createQuestionDeck } from '../../core/question-pool.js';
 import { STUDENT_COUNT } from './students.js';
 
 export const ROUND_SIZE = 5;
@@ -33,7 +34,13 @@ export function createRound(questions, options = {}) {
     };
   }
 
-  const picked = shuffle(pool, rng).slice(0, actualCount);
+  const deck = createQuestionDeck(pool, { grade, subject, subjects: [subject], rng });
+  const picked = [];
+  for (let index = 0; index < actualCount; index += 1) {
+    const question = deck.next(subject);
+    if (!question) break;
+    picked.push(question);
+  }
 
   let correctCount;
   if (actualCount === 1) {

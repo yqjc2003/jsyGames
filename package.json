@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "给孩子的本地 2D 小游戏：森林赛跑、老师点名、魔法花园、魔法甜品屋、小小侦探社、梦幻换装屋；零依赖、离线可玩。",
+  "description": "给孩子的本地 小游戏：森林赛跑、老师点名、魔法花园、魔法甜品屋、小小侦探社、梦幻换装屋；无需安装依赖、离线可玩。",
   "scripts": {
     "start": "node server.mjs",
     "mcp": "node mcp/server.mjs",

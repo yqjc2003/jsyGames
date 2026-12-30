@@ -1,9 +1,19 @@
 import { clamp, clear, el } from '../../core/dom.js';
-import { GRADE_NAMES, GRADE_OPTIONS, SUBJECT_LIST, SUBJECT_NAMES } from '../../core/labels.js';
+import {
+  EDITION_NAMES,
+  EDITION_PRESETS,
+  GRADE_NAMES,
+
+  SUBJECT_LIST,
+  SUBJECT_NAMES,
+  editionsForPreset,
+  presetForEditions
+} from '../../core/labels.js';
 import { getQuizBest, recordQuizBest } from '../../core/storage.js';
-import { STUDENTS } from './students.js';
+import { reportQuestionResult } from '../../core/question-pool.js';
+import { drawRoster } from './students.js';
 import { createRound, judge, summarizeRound } from './logic.js';
-import { createClassroom } from './classroom.js';
+import { createClassroom } from './room.js';
 
 const ROUND_SIZE = 5;
 
@@ -14,7 +24,8 @@ function letterFor(index) {
 export function mountQuiz(root, ctx) {
   let destroyed = false;
   let viewState = 'prep'; // prep | class | summary
-  let selectedGrade = ctx.settings.grade;
+  let roster;
+  const selectedGrade = ctx.settings.grade;
   let selectedSubject = 'math';
 
   let bank = null;
@@ -23,6 +34,7 @@ export function mountQuiz(root, ctx) {
   let bankRequestId = 0;
 
   let round = null;
+  let sessionUsed = new Map();
   let questionIndex = 0;
   let phase = 'prep'; // prep | questioning | handsRaised | calling | judging | feedback
   let results = [];
@@ -63,20 +75,21 @@ export function mountQuiz(root, ctx) {
   /* 准备页                                                              */
   /* ------------------------------------------------------------------ */
 
-  const gradeButtons = GRADE_OPTIONS.map((grade) => {
+
+  const editionButtons = EDITION_PRESETS.map((preset) => {
     const button = el(
       'button',
       {
         type: 'button',
         class: 'seg-btn',
         role: 'radio',
-        'aria-checked': String(grade === selectedGrade),
-        dataset: { grade: String(grade) },
-        onclick: () => selectGrade(grade)
+        'aria-checked': String(preset.id === presetForEditions(ctx.settings.editions)),
+        dataset: { edition: preset.id },
+        onclick: () => selectEdition(preset.id)
       },
-      GRADE_NAMES[grade]
+      preset.name
     );
-    return { grade, button };
+    return { id: preset.id, button };
   });
 
   const subjectCards = SUBJECT_LIST.map((subject) => {
@@ -166,13 +179,13 @@ export function mountQuiz(root, ctx) {
           el(
             'div',
             { class: 'prep-label-row' },
-            el('h2', { class: 'block-label', id: 'quiz-grade-label' }, '选择年级'),
-            el('span', { class: 'block-hint' }, '选择后会记住，下次默认使用')
+            el('h2', { class: 'block-label', id: 'quiz-edition-label' }, '选择教材'),
+            el('span', { class: 'block-hint' }, '数学与英语按教材版本分别出题，语文统一统编版')
           ),
           el(
             'div',
-            { class: 'grade-row', role: 'radiogroup', 'aria-labelledby': 'quiz-grade-label' },
-            gradeButtons.map((item) => item.button)
+            { class: 'grade-row', role: 'radiogroup', 'aria-labelledby': 'quiz-edition-label' },
+            editionButtons.map((item) => item.button)
           )
         ),
         el(
@@ -382,7 +395,14 @@ export function mountQuiz(root, ctx) {
 
   function questionsFor(subject, grade) {
     if (!bank || !Array.isArray(bank.questions)) return [];
-    return bank.questions.filter((question) => question && question.subject === subject && question.grade === grade);
+    const wantedEdition = ctx.settings.editions?.[subject] ?? 'rjb';
+    return bank.questions.filter(
+      (question) =>
+        question &&
+        question.subject === subject &&
+        question.grade === grade &&
+        (question.edition ?? 'rjb') === wantedEdition
+    );
   }
 
   function ensureValidSubject() {
@@ -422,8 +442,9 @@ export function mountQuiz(root, ctx) {
   }
 
   function renderPrep() {
-    for (const item of gradeButtons) {
-      item.button.setAttribute('aria-checked', String(item.grade === selectedGrade));
+    const activePreset = presetForEditions(ctx.settings.editions);
+    for (const item of editionButtons) {
+      item.button.setAttribute('aria-checked', String(item.id === activePreset));
     }
     for (const item of subjectCards) {
       const count = questionsFor(item.id, selectedGrade).length;
@@ -438,10 +459,10 @@ export function mountQuiz(root, ctx) {
     startQuizButton.disabled = bankLoading || Boolean(bankError) || !bank || pool === 0;
   }
 
-  function selectGrade(grade) {
-    if (!GRADE_OPTIONS.includes(grade)) return;
-    selectedGrade = grade;
-    ctx.updateSettings({ grade });
+  function selectEdition(presetId) {
+    if (!EDITION_PRESETS.some((preset) => preset.id === presetId)) return;
+    ctx.updateSettings({ editions: editionsForPreset(presetId) });
+    sessionUsed.clear();
     ensureValidSubject();
     renderPrep();
     ctx.audio.play('click');
@@ -581,7 +602,7 @@ export function mountQuiz(root, ctx) {
   function ensureClassroom() {
     if (!classroom) {
       classroom = createClassroom(classroomCanvas, {
-        onResize: () => positionBubble()
+        roster, onResize: () => positionBubble()
       });
       classroom.resize();
     }
@@ -590,12 +611,23 @@ export function mountQuiz(root, ctx) {
 
   function startClass() {
     if (!bank) return;
-    const pool = questionsFor(selectedSubject, selectedGrade);
-    if (pool.length === 0) {
+    const fullPool = questionsFor(selectedSubject, selectedGrade);
+    if (fullPool.length === 0) {
       renderPrep();
       return;
     }
-    const nextRound = createRound(bank.questions, {
+    const key = `${selectedGrade}:${selectedSubject}`;
+    let used = sessionUsed.get(key);
+    if (!used) {
+      used = new Set();
+      sessionUsed.set(key, used);
+    }
+    let remaining = fullPool.filter((question) => !used.has(question.id));
+    if (remaining.length === 0) {
+      used.clear();
+      remaining = fullPool;
+    }
+    const nextRound = createRound(remaining, {
       grade: selectedGrade,
       subject: selectedSubject,
       count: ROUND_SIZE,
@@ -605,8 +637,11 @@ export function mountQuiz(root, ctx) {
       renderPrep();
       return;
     }
+    for (const item of nextRound.items) {
+      if (typeof item.question.id === 'string') used.add(item.question.id);
+    }
 
-    round = nextRound;
+    destroyClassroom(); roster=drawRoster(); round = nextRound;
     questionIndex = 0;
     results = [];
     selectedStudent = null;
@@ -623,7 +658,8 @@ export function mountQuiz(root, ctx) {
     const item = currentItem();
     if (!item) return;
     const q = item.question;
-    questionMetaEl.textContent = `第 ${questionIndex + 1} / ${round.count} 题 · ${GRADE_NAMES[selectedGrade]} · ${SUBJECT_NAMES[selectedSubject]}`;
+    const editionName = EDITION_NAMES[ctx.settings.editions?.[selectedSubject] ?? 'rjb'] ?? '';
+    questionMetaEl.textContent = `第 ${questionIndex + 1} / ${round.count} 题 · ${GRADE_NAMES[selectedGrade]} · ${SUBJECT_NAMES[selectedSubject]} · ${editionName}`;
     questionStemEl.textContent = q.stem;
 
     clear(optionsGridEl);
@@ -695,7 +731,7 @@ export function mountQuiz(root, ctx) {
     classroom?.selectStudent(studentId);
 
     const index = item.studentAnswerIndex;
-    bubbleNameEl.textContent = STUDENTS[studentId]?.name ?? '同学';
+    bubbleNameEl.textContent = roster[studentId]?.name ?? '同学';
     bubbleTextEl.textContent = `：我选 ${letterFor(index)}，${item.question.options[index]}`;
     answerBubble.hidden = false;
     positionBubble();
@@ -734,6 +770,7 @@ export function mountQuiz(root, ctx) {
     if (!item) return;
 
     const verdict = judge(playerSaysCorrect, item.label);
+    reportQuestionResult(item.question, verdict.judgedRight);
     const result = {
       judgedRight: verdict.judgedRight,
       studentWasCorrect: verdict.studentWasCorrect,
@@ -852,7 +889,10 @@ export function mountQuiz(root, ctx) {
 
   function canvasPoint(event) {
     const rect = classroomCanvas.getBoundingClientRect();
-    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    return {
+      x: (event.clientX - rect.left) * classroomCanvas.clientWidth / rect.width,
+      y: (event.clientY - rect.top) * classroomCanvas.clientHeight / rect.height
+    };
   }
 
   function onCanvasMove(event) {

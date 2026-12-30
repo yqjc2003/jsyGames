@@ -1,5 +1,12 @@
+import { sticker } from './stickers.js'
 import { clear, el } from '../core/dom.js';
-import { GRADE_NAMES, GRADE_OPTIONS } from '../core/labels.js';
+import {
+  EDITION_PRESETS,
+  GRADE_NAMES,
+  GRADE_OPTIONS,
+  editionsForPreset,
+  presetForEditions
+} from '../core/labels.js';
 
 export function mountHome(root, ctx) {
   const gradeSelect = el(
@@ -9,6 +16,25 @@ export function mountHome(root, ctx) {
       el('option', { value: String(grade), selected: grade === ctx.settings.grade }, GRADE_NAMES[grade])
     )
   );
+
+  const editionSelect = el(
+    'select',
+    { class: 'select', id: 'home-edition', 'aria-label': '选择教材版本' },
+    EDITION_PRESETS.map((preset) =>
+      el(
+        'option',
+        {
+          value: preset.id,
+          selected: preset.id === presetForEditions(ctx.settings.editions)
+        },
+        preset.name
+      )
+    )
+  );
+  editionSelect.addEventListener('change', () => {
+    ctx.updateSettings({ editions: editionsForPreset(editionSelect.value) });
+    ctx.audio.play('click');
+  });
 
   const soundText = el('span', {}, soundLabel(ctx.settings.sound));
   const soundButton = el(
@@ -60,7 +86,7 @@ export function mountHome(root, ctx) {
     {
       index: '03',
       name: '魔法花园',
-      desc: '答题浇灌花苗，种出十种花，点亮花园图鉴。',
+      desc: '答题浇灌花苗，收集 30 种花，设计自己的花束。',
       href: '#/garden'
     },
     {
@@ -91,6 +117,7 @@ export function mountHome(root, ctx) {
       'div',
       { class: 'topbar-actions' },
       el('label', { class: 'setting', for: 'home-grade' }, el('span', { class: 'setting-label' }, '年级'), gradeSelect),
+      el('label', { class: 'setting', for: 'home-edition' }, el('span', { class: 'setting-label' }, '教材'), editionSelect),
       soundButton
     )
   );
@@ -101,9 +128,9 @@ export function mountHome(root, ctx) {
     el(
       'section',
       { class: 'home-hero' },
-      el('p', { class: 'eyebrow' }, '本地小游戏 · 六局'),
+      el('p', { class: 'eyebrow' }, '✦  我的课间手账  ✦'),
       el('h1', { class: 'page-title home-title' }, '今天，玩哪一局？'),
-      el('p', { class: 'page-desc' }, '六个给课间准备的小游戏，点开就能玩。不用登录，离线也能用。')
+      el('p', { class: 'page-desc' }, '选好年级，翻开今天的快乐一页。')
     ),
     el(
       'nav',
@@ -112,7 +139,7 @@ export function mountHome(root, ctx) {
         el(
           'a',
           { class: 'game-row', href: game.href },
-          el('span', { class: 'game-index', 'aria-hidden': 'true' }, game.index),
+          el('img',{class:'sticker',src:sticker(+game.index-1),alt:''}), el('span', { class: 'game-index', 'aria-hidden': 'true' }, game.index),
           el(
             'span',
             { class: 'game-body' },
@@ -131,7 +158,7 @@ export function mountHome(root, ctx) {
     el(
       'footer',
       { class: 'home-footer' },
-      el('span', {}, '年级与音效设置会保存在这台设备的浏览器里'),
+      el('span', {}, '年级、教材与音效设置会保存在本地数据库里'),
       el('span', {}, 'jsyGames · 本地版')
     )
   );

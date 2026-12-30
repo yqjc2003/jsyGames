@@ -1,17 +1,20 @@
+import { pages } from '../../core/pages.js';
 /**
- * 梦幻换装屋（#/dressup）：
- * 给小仙女换发型/裙子/配饰/鞋子/背景 → 实时判定主题穿搭要求 → 全部满足后走上舞台走秀得灵感星。
- * 灵感星可以解锁新单品；答对灵感题（语数英题库）也能 +1 灵感星。
- * 进度存入 /api/game-state/dressup。
+ * 梦幻换装屋（#/dressup）· 贴图版：
+ * 用透明贴图精灵（img + CSS 绝对定位）叠出小仙女：背景 → 发型与脸 → 服装与身体 → 头饰 → 配饰；
+ * 全程不用 Canvas 绘制。
+ * 玩法：按主题搭出造型 → 满足要求后走上舞台走秀得灵感星 → 灵感星解锁新单品；
+ * 答对灵感题（语数英题库）也能 +1 灵感星。进度存入 /api/game-state/dressup。
  */
 import { clear, el } from '../../core/dom.js';
 import { SUBJECT_NAMES } from '../../core/labels.js';
 import { createQuizCard } from '../../core/quiz-card.js';
-import { createQuestionDeck, loadQuestionBank } from '../../core/question-pool.js';
+import { createQuestionDeck, loadQuestionBank, reportQuestionResult } from '../../core/question-pool.js';
 import { loadGameState, saveGameState } from '../../core/game-state.js';
 import {
   CATEGORY_LIST,
   ITEMS,
+
   THEMES,
   THEME_IDS,
   getItem,
@@ -30,9 +33,19 @@ import {
   themeState,
   unlockItem
 } from './logic.js';
-import { DOLL_DESIGN, RUNWAY_DURATION, WALK_DURATION, drawDressupScene, renderItemThumb } from './scene.js';
+import { STAGE } from './layout.js';
 
 const GAME_ID = 'dressup';
+const WALK_DURATION = 1.8;
+const POSE_DURATION = 1.4;
+const RUNWAY_DURATION = WALK_DURATION + POSE_DURATION;
+
+
+/** 舞台正面穿戴部件，实际层级由 actor 的子节点顺序决定 */
+const LAYER_ORDER = ['hair', 'dress', 'headwear', 'accessory'];
+
+const pctX = (px) => `${((px / STAGE.width) * 100).toFixed(3)}%`;
+const pctY = (px) => `${((px / STAGE.height) * 100).toFixed(3)}%`;
 
 export function mountDressup(root, ctx) {
   let destroyed = false;
@@ -48,17 +61,15 @@ export function mountDressup(root, ctx) {
   let runwayTimers = [];
   let toastTimer = null;
   let shakeTimers = new Map();
-
-  let viewTime = 0;
-  let rafId = null;
-  let lastTs = 0;
-  let canvasContext = null;
-  let canvasDpr = 1;
-  let reducedMotion = false;
+  let gainTimers = [];
+  let popTimers = new Map();
+  let burstTimer = null;
+  let lastStars = null;
 
   let itemButtons = new Map();
-  let themeTabs = [];
   const quizCard = createQuizCard({ audio: ctx.audio });
+
+  document.body.classList.add('dressup-page');
 
   /* ------------------------------------------------------------------ */
   /* 顶栏与整体结构                                                      */
@@ -94,7 +105,29 @@ export function mountDressup(root, ctx) {
 
   const starsEl = el('b', {}, '0');
   const themesEl = el('b', {}, `0/${THEMES.length}`);
-  const itemsEl = el('b', {}, '0/27');
+  const itemsEl = el('b', {}, `0/${ITEMS.filter(item=>item.sprite).length}`);
+
+  const starChip = el(
+    'span',
+    { class: 'dressup-chip dressup-chip--star' },
+    el('span', { class: 'chip-icon', 'aria-hidden': 'true' }, '✨'),
+    el('span', { class: 'chip-label' }, '灵感星'),
+    starsEl
+  );
+  const themeChip = el(
+    'span',
+    { class: 'dressup-chip dressup-chip--theme' },
+    el('span', { class: 'chip-icon', 'aria-hidden': 'true' }, '🎬'),
+    el('span', { class: 'chip-label' }, '完成主题'),
+    themesEl
+  );
+  const itemsChip = el(
+    'span',
+    { class: 'dressup-chip dressup-chip--items' },
+    el('span', { class: 'chip-icon', 'aria-hidden': 'true' }, '👗'),
+    el('span', { class: 'chip-label' }, '单品'),
+    itemsEl
+  );
 
   const inspirationButton = el(
     'button',
@@ -103,15 +136,53 @@ export function mountDressup(root, ctx) {
       class: 'dressup-quiz-btn',
       onclick: () => askInspiration()
     },
-    el('span', { 'aria-hidden': 'true' }, '💡'),
+    el('span', { class: 'quiz-btn-icon', 'aria-hidden': 'true' }, '💡'),
     '灵感答题 +✨'
   );
 
-  const canvas = el('canvas', {
-    class: 'doll-canvas',
-    role: 'img',
-    'aria-label': '换装舞台：展示小仙女当前的发型、裙子、配饰、鞋子和背景'
+  /* ---- 舞台：全部是 <img> 贴图图层，绝对定位叠放 ---- */
+  const bgImg = el('img', {
+    class: 'stage-bg',
+    alt: '',
+    'aria-hidden': 'true',
+    draggable: 'false',
+    decoding: 'async'
   });
+
+  const layerImgs = {};
+  for (const name of LAYER_ORDER) {
+    layerImgs[name] = el('img', {
+      class: `stage-layer stage-layer--${name}`,
+      alt: '',
+      'aria-hidden': 'true',
+      draggable: 'false',
+      decoding: 'async',
+      hidden: true
+    });
+  }
+
+  const actor = el('div', { class: 'stage-actor' }, layerImgs.hair, layerImgs.dress, layerImgs.headwear, layerImgs.accessory);
+
+  const burstEl = el(
+    'div',
+    { class: 'stage-burst', 'aria-hidden': 'true' },
+    ...['✦', '✨', '✦', '✨', '✦', '✨'].map((glyph, index) =>
+      el('span', { class: `burst-star burst-star--${index + 1}` }, glyph)
+    )
+  );
+
+  const stageEl = el(
+    'div',
+    {
+      class: 'doll-stage',
+      role: 'img',
+      'aria-label': '换装舞台：展示小仙女当前的发型、服装、头饰、配饰和背景'
+    },
+    bgImg,
+    actor,
+    burstEl
+  );
+
   const stageChipEl = el('div', { class: 'stage-chip' }, '');
   const stageLoadingEl = el('div', { class: 'stage-loading' }, '正在打开衣柜…');
   const stageBadgeEl = el('div', { class: 'stage-badge', hidden: true }, '✨ 走秀进行中');
@@ -119,7 +190,9 @@ export function mountDressup(root, ctx) {
   const stageFrame = el(
     'div',
     { class: 'stage-frame' },
-    canvas,
+    stageEl,
+    el('span', { class: 'stage-sparkle stage-sparkle--a', 'aria-hidden': 'true' }, '✦'),
+    el('span', { class: 'stage-sparkle stage-sparkle--b', 'aria-hidden': 'true' }, '✦'),
     stageChipEl,
     stageBadgeEl,
     stageLoadingEl
@@ -143,7 +216,7 @@ export function mountDressup(root, ctx) {
     el(
       'div',
       { class: 'panel-head' },
-      el('h2', { class: 'panel-title' }, '👗 穿搭主题'),
+      el('h2', { class: 'panel-title' }, el('span', { 'aria-hidden': 'true' }, '👗'), ' 穿搭主题'),
       el('span', { class: 'panel-note' }, '满足要求 → 走秀 → 灵感星')
     ),
     themeTabsEl,
@@ -151,7 +224,7 @@ export function mountDressup(root, ctx) {
   );
 
   const wardrobeTabsEl = el('div', { class: 'wardrobe-tabs', role: 'tablist', 'aria-label': '衣柜部位' });
-  const wardrobeGridEl = el('div', { class: 'wardrobe-grid' });
+  const indices={}; const gridHost=el("div"); const wardrobeGridEl = el('div', { class: 'wardrobe-grid' });
 
   const wardrobePanel = el(
     'section',
@@ -159,11 +232,11 @@ export function mountDressup(root, ctx) {
     el(
       'div',
       { class: 'panel-head' },
-      el('h2', { class: 'panel-title' }, '🎀 衣柜'),
+      el('h2', { class: 'panel-title' }, el('span', { 'aria-hidden': 'true' }, '🎀'), ' 衣柜'),
       el('span', { class: 'panel-note' }, '点一下就能换装；带 🔒 的需要灵感星解锁')
     ),
     wardrobeTabsEl,
-    wardrobeGridEl
+    gridHost
   );
 
   const toastEl = el('div', { class: 'dressup-toast', role: 'status', 'aria-live': 'polite', hidden: true }, '');
@@ -177,17 +250,10 @@ export function mountDressup(root, ctx) {
       el(
         'div',
         { class: 'dressup-intro' },
-        el('h1', { class: 'dressup-heading' }, '梦幻换装屋'),
+        el('h1', { class: 'dressup-heading' }, el('span', { class: 'heading-sparkle', 'aria-hidden': 'true' }, '✦'), '梦幻换装屋'),
         el('p', { class: 'dressup-sub' }, '按主题搭出漂亮造型，走上舞台走秀；答对灵感题、解锁新单品，把衣柜装得满满的。')
       ),
-      el(
-        'div',
-        { class: 'dressup-resources' },
-        el('span', { class: 'dressup-chip dressup-chip--star' }, el('span', { 'aria-hidden': 'true' }, '✨'), '灵感星', starsEl),
-        el('span', { class: 'dressup-chip dressup-chip--theme' }, el('span', { 'aria-hidden': 'true' }, '🎬'), '完成主题', themesEl),
-        el('span', { class: 'dressup-chip dressup-chip--items' }, el('span', { 'aria-hidden': 'true' }, '👗'), '单品', itemsEl),
-        inspirationButton
-      )
+      el('div', { class: 'dressup-resources' }, starChip, themeChip, itemsChip, inspirationButton)
     ),
     el('div', { class: 'dressup-layout' }, stagePanel, el('div', { class: 'control-panel' }, themePanel, wardrobePanel)),
     toastEl
@@ -217,10 +283,100 @@ export function mountDressup(root, ctx) {
     saveGameState(GAME_ID, state);
   }
 
+  /** 灵感星变多时：数字弹一下 + 飘出「+N」 */
+  function popStars(amount) {
+    if (amount <= 0) return;
+    starChip.classList.remove('is-bump');
+    void starChip.offsetWidth;
+    starChip.classList.add('is-bump');
+    const gain = el('span', { class: 'star-gain', 'aria-hidden': 'true' }, `+${amount} ✨`);
+    starChip.appendChild(gain);
+    gainTimers.push(
+      setTimeout(() => {
+        gain.remove();
+        starChip.classList.remove('is-bump');
+      }, 1500)
+    );
+  }
+
   function updateHud() {
+    const previous = lastStars;
     starsEl.textContent = String(state.stars);
     themesEl.textContent = `${completedThemeCount(state)}/${THEMES.length}`;
-    itemsEl.textContent = `${state.unlocked.length}/${ITEMS.length}`;
+    itemsEl.textContent = `${state.unlocked.filter(id=>getItem(id)?.sprite).length}/${ITEMS.filter(item=>item.sprite).length}`;
+    if (previous !== null && state.stars > previous) popStars(state.stars - previous);
+    lastStars = state.stars;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 舞台贴图渲染                                                        */
+  /* ------------------------------------------------------------------ */
+
+  function fitStyle(fit) {
+    return {
+      left: pctX(fit.x),
+      top: pctY(fit.y),
+      width: pctX(fit.w),
+      height: fit.h ? pctY(fit.h) : 'auto'
+    };
+  }
+
+  function popLayer(name) {
+    const img = layerImgs[name];
+    if (!img || img.hidden) return;
+    img.classList.remove('is-pop');
+    void img.offsetWidth;
+    img.classList.add('is-pop');
+    if (popTimers.has(name)) clearTimeout(popTimers.get(name));
+    popTimers.set(
+      name,
+      setTimeout(() => {
+        img.classList.remove('is-pop');
+        popTimers.delete(name);
+      }, 480)
+    );
+  }
+
+  /** 按当前搭配刷新舞台上的所有图层；popCategory 指定刚刚换上的部位，会做一次弹出动画 */
+  function renderStage(popCategory = null) {
+    for (const name of LAYER_ORDER) {
+      const item = getItem(state.outfit[name]);
+      const img = layerImgs[name];
+      if (!item || !item.fit) {
+        img.hidden = true;
+        img.removeAttribute('src');
+        img.classList.remove('is-pop');
+        continue;
+      }
+      const src = `${item.sprite}`;
+      if (img.getAttribute('src') !== src) img.src = src;
+      img.hidden = false;
+      Object.assign(img.style, fitStyle(item.fit));
+      img.alt = '';
+    }
+
+    const bg = getItem(state.outfit.background);
+    if (bg && bg.sprite) {
+      const src = `${bg.sprite}`;
+      if (bgImg.getAttribute('src') !== src) bgImg.src = src;
+      bgImg.hidden = false;
+    } else {
+      bgImg.hidden = true;
+    }
+
+    if (popCategory) popLayer(popCategory);
+  }
+
+  /** 换装 / 解锁时舞台迸出小星星（纯 CSS 动画） */
+  function startBurst() {
+    stageEl.classList.remove('is-burst');
+    void stageEl.offsetWidth;
+    stageEl.classList.add('is-burst');
+    if (burstTimer) clearTimeout(burstTimer);
+    burstTimer = setTimeout(() => {
+      stageEl.classList.remove('is-burst');
+      burstTimer = null;
+    }, 850);
   }
 
   /* ------------------------------------------------------------------ */
@@ -243,13 +399,12 @@ export function mountDressup(root, ctx) {
   }
 
   function renderThemeTabs() {
-    themeTabs = [];
     themeTabsEl.replaceChildren(
       ...THEMES.map((theme) => {
         const st = themeState(state, theme.id);
         const active = theme.id === activeThemeId;
-        const metaText = st.completed ? '已走秀 ✓' : `${st.metCount}/${st.total} 已满足`;
-        const tab = el(
+        const metaText = st.completed ? '已走秀' : `${st.metCount}/${st.total} 已满足`;
+        return el(
           'button',
           {
             type: 'button',
@@ -260,20 +415,33 @@ export function mountDressup(root, ctx) {
             onclick: () => selectTheme(theme.id)
           },
           el('span', { class: 'theme-tab-icon', 'aria-hidden': 'true' }, theme.icon),
-          el('span', { class: 'theme-tab-body' }, el('span', { class: 'theme-tab-name' }, theme.name), el('span', { class: 'theme-tab-meta' }, metaText)),
+          el(
+            'span',
+            { class: 'theme-tab-body' },
+            el('span', { class: 'theme-tab-name' }, theme.name),
+            el(
+              'span',
+              { class: 'theme-tab-meta' },
+              el(
+                'span',
+                { class: 'theme-tab-dots', 'aria-hidden': 'true' },
+                st.items.map((entry) => el('i', { class: `dot${entry.met ? ' is-on' : ''}` }))
+              ),
+              metaText
+            )
+          ),
           st.completed ? el('span', { class: 'theme-tab-check', 'aria-hidden': 'true' }, '✓') : null
         );
-        themeTabs.push(tab);
-        return tab;
       })
     );
   }
 
   function renderThemeDetail() {
     const theme = getTheme(activeThemeId) ?? THEMES[0];
-    const st = themeState(state, theme.id);
+    const st = themeState(state, activeThemeId);
     const running = Boolean(runway);
     const missingCount = st.total - st.metCount;
+    const percent = st.total > 0 ? Math.round((st.metCount / st.total) * 100) : 0;
 
     let buttonText;
     if (running) buttonText = '✨ 正在走秀…';
@@ -303,19 +471,37 @@ export function mountDressup(root, ctx) {
         st.completed ? el('span', { class: 'theme-done-badge' }, '已走秀 ✓') : null
       ),
       el(
+        'div',
+        { class: 'req-progress' },
+        el(
+          'div',
+          {
+            class: 'req-progress-bar',
+            role: 'progressbar',
+            'aria-label': '要求完成度',
+            'aria-valuemin': 0,
+            'aria-valuemax': st.total,
+            'aria-valuenow': st.metCount
+          },
+          el('span', { class: 'req-progress-fill', style: { width: `${percent}%` } })
+        ),
+        el('span', { class: 'req-progress-text' }, `${st.metCount}/${st.total}`)
+      ),
+      el(
         'ul',
         { class: 'req-list', 'aria-label': '穿搭要求' },
         st.items.map((entry) =>
           el(
             'li',
             { class: `req-item${entry.met ? ' is-met' : ''}` },
-            el('span', { class: 'req-mark', 'aria-hidden': 'true' }, entry.met ? '✓' : '○'),
+            el('span', { class: 'req-mark', 'aria-hidden': 'true' }, entry.met ? '✓' : ''),
             el(
               'span',
               { class: 'req-body' },
               el('span', { class: 'req-label' }, entry.label),
-              el('span', { class: 'req-current' }, `当前：${entry.item ? entry.item.name : '—'}${entry.met ? ' ✓' : ''}`)
-            )
+              el('span', { class: 'req-current' }, `当前：${entry.item ? entry.item.name : '—'}`)
+            ),
+            entry.met ? el('span', { class: 'req-sparkle', 'aria-hidden': 'true' }, '✦') : null
           )
         )
       ),
@@ -353,8 +539,7 @@ export function mountDressup(root, ctx) {
               renderWardrobe();
             }
           },
-          el('span', { 'aria-hidden': 'true' }, category.icon),
-          ' ',
+          el('span', { class: 'wardrobe-tab-icon', 'aria-hidden': 'true' }, category.icon),
           category.name
         );
       })
@@ -369,8 +554,17 @@ export function mountDressup(root, ctx) {
         const owned = isUnlocked(state, item.id);
         const wearing = state.outfit[item.category] === item.id;
         const affordable = owned || state.stars >= item.price;
-        const thumb = el('canvas', { class: 'item-thumb', 'aria-hidden': 'true' });
-        renderItemThumb(thumb, item.id, 62);
+        const thumb = item.thumb
+          ? el('img', {
+              class: `item-thumb${item.category === 'background' ? ' item-thumb--bg' : ''}`,
+              src: item.thumb,
+              alt: '',
+              'aria-hidden': 'true',
+              loading: 'lazy',
+              decoding: 'async',
+              draggable: 'false'
+            })
+          : el('span', { class: 'item-thumb item-thumb--icon', 'aria-hidden': 'true' }, item.icon ?? '·');
         const metaText = owned ? (wearing ? '正在穿戴' : '已拥有') : `✨ ${item.price}`;
         const classes = ['item-card'];
         if (wearing) classes.push('is-wearing');
@@ -388,7 +582,13 @@ export function mountDressup(root, ctx) {
               : `${item.name}，未解锁，需要 ${item.price} 颗灵感星`,
             onclick: () => handleItemClick(item.id)
           },
-          el('span', { class: 'item-thumb-wrap' }, thumb, owned ? null : el('span', { class: 'item-lock', 'aria-hidden': 'true' }, '🔒')),
+          el(
+            'span',
+            { class: 'item-thumb-wrap' },
+            thumb,
+            wearing ? el('span', { class: 'item-badge', 'aria-hidden': 'true' }, '♥') : null,
+            owned ? null : el('span', { class: 'item-lock', 'aria-hidden': 'true' }, '🔒')
+          ),
           el('span', { class: 'item-name' }, item.name),
           el('span', { class: `item-meta${owned ? '' : ' is-price'}${!owned && !affordable ? ' is-short' : ''}` }, metaText)
         );
@@ -396,6 +596,7 @@ export function mountDressup(root, ctx) {
         return button;
       })
     );
+    gridHost.replaceChildren(pages(wardrobeGridEl,8,indices[activeCategory]??={index:0}))
   }
 
   function renderWardrobe() {
@@ -419,17 +620,17 @@ export function mountDressup(root, ctx) {
         el('span', { class: 'show-result-icon', 'aria-hidden': 'true' }, '🎉'),
         el(
           'div',
-          {},
+          { class: 'show-result-text' },
           el('p', { class: 'show-result-title' }, '走秀成功！'),
           el('p', { class: 'show-result-sub' }, `「${theme.icon} ${theme.name}」${firstTime ? '首次完成' : '又来走了一次秀'}`)
-        ),
-        el(
-          'span',
-          { class: 'show-result-stars', role: 'img', 'aria-label': '走秀评星：三颗星' },
-          el('span', { class: 'star is-on', 'aria-hidden': 'true' }, '★'),
-          el('span', { class: 'star is-on', 'aria-hidden': 'true' }, '★'),
-          el('span', { class: 'star is-on', 'aria-hidden': 'true' }, '★')
         )
+      ),
+      el(
+        'div',
+        { class: 'show-result-stars', role: 'img', 'aria-label': '走秀评星：三颗星' },
+        el('span', { class: 'star is-on', 'aria-hidden': 'true' }, '★'),
+        el('span', { class: 'star is-on', 'aria-hidden': 'true' }, '★'),
+        el('span', { class: 'star is-on', 'aria-hidden': 'true' }, '★')
       ),
       el(
         'p',
@@ -506,6 +707,14 @@ export function mountDressup(root, ctx) {
     renderResult();
   }
 
+  function popItemCard(itemId, className) {
+    const button = itemButtons.get(itemId);
+    if (!button) return;
+    button.classList.remove(className);
+    void button.offsetWidth;
+    button.classList.add(className);
+  }
+
   function handleItemClick(itemId) {
     if (destroyed || !ready || runway) return;
     const item = getItem(itemId);
@@ -524,6 +733,9 @@ export function mountDressup(root, ctx) {
       persist();
       result = null;
       renderAll();
+      renderStage(item.category);
+      startBurst();
+      popItemCard(itemId, 'is-unlocking');
       ctx.audio.play('unlock');
       showToast(`✨ 解锁并换上了「${item.name}」！`, 2800);
       return;
@@ -536,6 +748,9 @@ export function mountDressup(root, ctx) {
     result = null;
     ctx.audio.play('pop');
     renderAll();
+    renderStage(item.category);
+    startBurst();
+    popItemCard(itemId, 'is-pop');
   }
 
   function shakeItem(itemId) {
@@ -574,6 +789,9 @@ export function mountDressup(root, ctx) {
     result = null;
     clearRunwayTimers();
     runway = { startedAt: performance.now() / 1000, themeId: activeThemeId };
+    stageEl.classList.remove('is-runway');
+    void stageEl.offsetWidth;
+    stageEl.classList.add('is-runway');
     renderStageChip();
     renderThemeDetail();
     renderResult();
@@ -593,6 +811,7 @@ export function mountDressup(root, ctx) {
     if (!runway) return;
     const themeId = runway.themeId;
     runway = null;
+    stageEl.classList.remove('is-runway');
     clearRunwayTimers();
     const res = completeRunway(state, themeId);
     if (!res.ok) {
@@ -642,6 +861,7 @@ export function mountDressup(root, ctx) {
       continueLabel: '收下灵感',
       onDone: (res) => {
         if (destroyed) return;
+        reportQuestionResult(question, res.correct);
         const award = awardAnswer(state, res.correct);
         persist();
         updateHud();
@@ -654,41 +874,6 @@ export function mountDressup(root, ctx) {
         }
       }
     });
-  }
-
-  /* ------------------------------------------------------------------ */
-  /* Canvas 与绘制循环                                                   */
-  /* ------------------------------------------------------------------ */
-
-  function setupCanvas() {
-    const dpr = Math.min(globalThis.devicePixelRatio || 1, 2);
-    canvasDpr = dpr;
-    const pixelWidth = Math.round(DOLL_DESIGN.width * dpr);
-    const pixelHeight = Math.round(DOLL_DESIGN.height * dpr);
-    if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
-    if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
-    canvasContext = canvas.getContext('2d');
-  }
-
-  function drawFrame() {
-    if (!canvasContext) return;
-    canvasContext.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0);
-    drawDressupScene(canvasContext, state.outfit, {
-      time: viewTime,
-      now: performance.now() / 1000,
-      runway: runway ? { startedAt: runway.startedAt, themeId: runway.themeId } : null
-    });
-  }
-
-  function frame(timestamp) {
-    if (destroyed) return;
-    rafId = requestAnimationFrame(frame);
-    if (!lastTs) lastTs = timestamp;
-    if (timestamp - lastTs < 32) return;
-    const delta = Math.min(0.1, (timestamp - lastTs) / 1000);
-    lastTs = timestamp;
-    if (!reducedMotion) viewTime += delta;
-    drawFrame();
   }
 
   /* ------------------------------------------------------------------ */
@@ -707,7 +892,7 @@ export function mountDressup(root, ctx) {
       if (destroyed) return;
       state = saved;
       if (bank) {
-        deck = createQuestionDeck(bank, { grade: ctx.settings.grade });
+        deck = createQuestionDeck(bank, { grade: ctx.settings.grade, editions: ctx.settings.editions });
         if (deck.total() === 0) bankError = new Error('当前年级暂无题目');
       }
     } catch (error) {
@@ -719,32 +904,35 @@ export function mountDressup(root, ctx) {
     stageLoadingEl.hidden = true;
     const firstIncomplete = THEMES.find((theme) => !state.themes[theme.id]?.completed);
     activeThemeId = firstIncomplete ? firstIncomplete.id : THEMES[0].id;
+    lastStars = null; // 读档时的星星变化不算「获得」
     renderAll();
-    drawFrame();
+    renderStage();
     if (bankError) showToast('题库读取失败，灵感答题暂时不可用，刷新页面再试试', 3400);
   }
 
-  setupCanvas();
-  reducedMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   updateHud();
   renderStageChip();
   renderThemeTabs();
   renderThemeDetail();
   renderWardrobe();
-  drawFrame();
-  rafId = requestAnimationFrame(frame);
+  renderStage();
   init();
 
   return {
     destroy() {
       destroyed = true;
-      if (rafId !== null) cancelAnimationFrame(rafId);
       if (toastTimer) clearTimeout(toastTimer);
+      if (burstTimer) clearTimeout(burstTimer);
       clearRunwayTimers();
       for (const timer of shakeTimers.values()) clearTimeout(timer);
       shakeTimers.clear();
+      for (const timer of popTimers.values()) clearTimeout(timer);
+      popTimers.clear();
+      for (const timer of gainTimers) clearTimeout(timer);
+      gainTimers = [];
       quizCard.destroy();
       document.body.classList.remove('qcard-open');
+      document.body.classList.remove('dressup-page');
     }
   };
 }

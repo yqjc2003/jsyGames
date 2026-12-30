@@ -1,3 +1,4 @@
+import { validStem } from './arrangement.js';
 /**
  * 魔法花园纯逻辑（无 DOM / Canvas，可在 Node 中单测）。
  * 资源：阳光 ☀ 用来播种，雨露 💧 用来种稀有的花；答对题目会获得阳光与雨露。
@@ -20,7 +21,10 @@ function toCount(value, fallback = 0) {
 
 export function createGardenState() {
   return {
-    version: 1,
+    version: 2,
+    stock: {},
+    books: [],
+    display: null,
     sun: START_SUN,
     water: START_WATER,
     plots: Array.from({ length: PLOT_COUNT }, () => null),
@@ -52,12 +56,41 @@ export function normalizeGardenState(raw) {
   }
 
   if (raw.collection && typeof raw.collection === 'object' && !Array.isArray(raw.collection)) {
-    for (const flower of FLOWERS) {
-      const count = toCount(raw.collection[flower.id], 0);
-      if (count > 0) base.collection[flower.id] = count;
+    for (const [id, value] of Object.entries(raw.collection)) {
+      const flower = getFlower(id);
+      const count = toCount(value, 0);
+      if (flower && count > 0) base.collection[flower.id] = count;
     }
   }
 
+  // 第一版只有累计收获数。升级后库存耗尽也不能从图鉴补回。
+  const stockSource = raw.version >= 2 ? raw.stock : raw.collection;
+  if (stockSource && typeof stockSource === 'object' && !Array.isArray(stockSource)) {
+    for (const [id, value] of Object.entries(stockSource)) {
+      const flower = getFlower(id);
+      const count = toCount(value, 0);
+      if (flower && count > 0) base.stock[flower.id] = count;
+    }
+  }
+  if (Array.isArray(raw.books))
+    base.books = raw.books
+      .filter(
+        (b) =>
+          b &&
+          typeof b.id === 'string' &&
+          typeof b.name === 'string' &&
+          typeof b.date === 'string' &&
+          Array.isArray(b.stems) &&
+          b.stems.length > 0 &&
+          b.stems.length <= 15 &&
+          [b.paper, b.ribbon].every((k) => Number.isInteger(k) && k >= 0 && k < 4) &&
+          b.stems.every(validStem)
+      )
+      .map((b) => ({
+        ...b,
+        stems: b.stems.map((s) => ({ ...s, id: getFlower(s.id).id }))
+      }));
+  if (base.books.some((b) => b.id === raw.display)) base.display = raw.display;
   if (raw.stats && typeof raw.stats === 'object') {
     for (const key of Object.keys(base.stats)) {
       base.stats[key] = toCount(raw.stats[key], 0);
@@ -77,8 +110,10 @@ export function checkPlant(state, plotIndex, flowerId) {
     return { ok: false, reason: 'bad-plot', message: '这里不能种花' };
   }
   if (state.plots[plotIndex]) return { ok: false, reason: 'occupied', message: '这个花圃已经种了花' };
-  if (state.sun < flower.cost.sun) return { ok: false, reason: 'no-sun', message: '阳光不够啦，先去照料花苗答题吧' };
-  if (state.water < flower.cost.water) return { ok: false, reason: 'no-water', message: '雨露不够啦，先去照料花苗答题吧' };
+  if (state.sun < flower.cost.sun)
+    return { ok: false, reason: 'no-sun', message: '阳光不够啦，先去照料花苗答题吧' };
+  if (state.water < flower.cost.water)
+    return { ok: false, reason: 'no-water', message: '雨露不够啦，先去照料花苗答题吧' };
   return { ok: true, reason: null, message: '' };
 }
 
@@ -104,7 +139,8 @@ export function tendPlot(state, plotIndex, correct) {
   if (!plot) return { ok: false, reason: 'empty', message: '这个花圃还是空的' };
   const flower = getFlower(plot.flowerId);
   if (!flower) return { ok: false, reason: 'unknown-flower', message: '没有这种花哦' };
-  if (plot.stage >= flower.stages) return { ok: false, reason: 'bloomed', message: '这朵花已经盛开啦，快去收获吧' };
+  if (plot.stage >= flower.stages)
+    return { ok: false, reason: 'bloomed', message: '这朵花已经盛开啦，快去收获吧' };
 
   state.stats.answered += 1;
 
@@ -130,10 +166,12 @@ export function harvestPlot(state, plotIndex) {
   if (!plot) return { ok: false, reason: 'empty', message: '这个花圃还是空的' };
   const flower = getFlower(plot.flowerId);
   if (!flower) return { ok: false, reason: 'unknown-flower', message: '没有这种花哦' };
-  if (plot.stage < flower.stages) return { ok: false, reason: 'not-bloomed', message: '花还没开呢，再答对几题照料它吧' };
+  if (plot.stage < flower.stages)
+    return { ok: false, reason: 'not-bloomed', message: '花还没开呢，再答对几题照料它吧' };
 
   const previous = state.collection[flower.id] ?? 0;
   state.collection[flower.id] = previous + 1;
+  state.stock[flower.id] = (state.stock[flower.id] || 0) + 1;
   state.plots[plotIndex] = null;
   state.sun += REWARDS.harvest.sun;
   state.water += REWARDS.harvest.water;

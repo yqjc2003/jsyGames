@@ -41,7 +41,12 @@ test('设置：默认三年级+音效开；合并保存并持久化到 SQLite', 
   const options = { dbPath: tmp.dbPath };
 
   const initial = await getSettings(options);
-  assert.deepEqual(initial, { grade: 3, sound: true, updatedAt: null });
+  assert.deepEqual(initial, {
+    grade: 3,
+    sound: true,
+    editions: { chinese: 'rjb', math: 'rjb', english: 'rjb' },
+    updatedAt: null
+  });
 
   const savedGrade = await saveSettings({ grade: 5 }, options);
   assert.equal(savedGrade.grade, 5);
@@ -174,4 +179,20 @@ test('题库、设置、最佳成绩共存于同一个 SQLite 数据库，互不
 
   const files = await fs.readdir(path.dirname(tmp.dbPath));
   assert.deepEqual(files, ['jsyGames.db'], '三类数据都在同一个 SQLite 文件中');
+});
+
+test('设置：教材版本按科目保存，非法版本被拒绝', async (t) => {
+  const tmp = await makeTemp(t);
+  const options = { dbPath: tmp.dbPath };
+
+  const saved = await saveSettings({ editions: { math: 'sjb', english: 'yl' } }, options);
+  assert.deepEqual(saved.editions, { chinese: 'rjb', math: 'sjb', english: 'yl' });
+  assert.deepEqual((await getSettings(options)).editions, saved.editions);
+
+  const patched = await saveSettings({ editions: { math: 'rjb' } }, options);
+  assert.deepEqual(patched.editions, { chinese: 'rjb', math: 'rjb', english: 'yl' });
+
+  for (const bad of [{ math: 'yl' }, { english: 'sjb' }, { chinese: 'sjb' }, { math: 'xxx' }]) {
+    await assert.rejects(() => saveSettings({ editions: bad }, options), SettingsError);
+  }
 });

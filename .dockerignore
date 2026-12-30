@@ -10,3 +10,9 @@ Thumbs.db
 data/*.db
 data/*.db-*
 data/questions.json
+
+.local-archive
+.workbuddy
+*.miora
+*.lnk
+data/*.db.bak*
