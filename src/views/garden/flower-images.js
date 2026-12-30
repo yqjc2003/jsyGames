@@ -1,8 +1,7 @@
 /**
  * 花朵各阶段贴图加载与绘制（透明 PNG，路径来自 SQLite flowers 表）。
- * 贴图为空或尚未加载完成时，由调用方回退到程序化绘制，保证未补齐图片的花朵照常可玩。
  */
-import { getStageImagePath } from './flowers.js';
+import { getFlower, getStageImagePath } from './flowers.js';
 
 const cache = new Map(); // path -> HTMLImageElement
 
@@ -61,13 +60,12 @@ export function drawStageImage(ctx, flower, stage, cx, baseY, height, options = 
   return true;
 }
 
-/**
- * 预先请求整张花朵目录的各阶段贴图，让首次进入花圃时图片已开始加载。
- */
-export function preloadFlowerImages(flowers) {
-  for (const flower of flowers) {
-    for (let stage = 1; stage <= (flower.stages ?? 3); stage++) {
-      requestImage(getStageImagePath(flower, stage));
-    }
-  }
+// 只等待当前花床实际显示的阶段，后续成长图片按需加载。
+export async function preloadFlowerImages(plots) {
+  await Promise.all(plots.filter(Boolean).map(async ({ flowerId, stage }) => {
+    const src = getStageImagePath(getFlower(flowerId), stage);
+    if (!src) return;
+    requestImage(src);
+    await cache.get(src).decode();
+  }));
 }

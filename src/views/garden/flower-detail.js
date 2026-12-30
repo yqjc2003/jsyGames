@@ -20,7 +20,7 @@ function paintThumb(canvas, flower, stage, width, height) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, width, height);
   const scale = Math.min(width, height) / 128;
-  const drawn = drawFlower(ctx, flower, stage, width / 2, height - 8, scale, 0, 0.6);
+  const drawn = drawFlower(ctx, flower, stage, width / 2, height - 8, scale);
   if (!drawn) onStageImageReady(flower, stage, () => paintThumb(canvas, flower, stage, width, height));
 }
 
@@ -55,7 +55,7 @@ export function buildFlowerDetail(flower, { onChange, toast } = {}) {
     el('input', {
       type: 'text',
       class: 'flower-path-input',
-      placeholder: `留下空值即使用程序化绘制，如 /src/assets/flowers/xxx-${i + 1}.png`,
+      placeholder: `请输入贴图路径，如 /src/assets/flowers/xxx-${i + 1}.png`,
       value: flower[item.key] ?? ''
     })
   );
@@ -93,7 +93,7 @@ export function buildFlowerDetail(flower, { onChange, toast } = {}) {
     const path = getStageImagePath(flower, stageNums[active]);
     sourceEl.textContent = path
       ? `${stages[active].label} · 第 ${active + 1} 阶段`
-      : '当前使用默认插画';
+      : '当前阶段未设置图片';
   }
 
   const root = el(

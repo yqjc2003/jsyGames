@@ -34,8 +34,7 @@ export function meadow() {
     return sheet;
   }
 
-  function draw(ctx, state, time, hover, press) {
-    if (!lawn.complete || !bed.complete || !lawn.naturalWidth || !bed.naturalWidth) return false;
+  function draw(ctx, state, hover, press) {
     layer ??= background();
     ctx.drawImage(layer, 0, 0, 960, 600);
     for (const { cx, cy, index } of plots) {
@@ -58,7 +57,7 @@ export function meadow() {
         ctx.shadowBlur = 5;
         ctx.shadowOffsetX = 3;
         ctx.shadowOffsetY = 4;
-        drawFlower(ctx, flower, entry.stage, 0, 0, 1.28, time, index);
+        drawFlower(ctx, flower, entry.stage, 0, 0, 1.28);
         ctx.restore();
       }
       const label = flower
@@ -83,7 +82,6 @@ export function meadow() {
       ctx.fillText(label, 0, 1);
       ctx.restore();
     }
-    return true;
   }
-  return { draw, destroy() { layer = null; } };
+  return { ready: Promise.all([lawn.decode(), bed.decode()]), draw, destroy() { layer = null; } };
 }

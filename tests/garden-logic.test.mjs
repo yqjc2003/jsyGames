@@ -13,7 +13,10 @@ import {
   plotStatus,
   tendPlot
 } from '../src/views/garden/logic.js';
-import { FLOWERS, getFlower } from '../src/views/garden/flowers.js';
+import { applyFlowerCatalog, FLOWERS, getFlower } from '../src/views/garden/flowers.js';
+import seed from '../data/seed-flowers.json' with { type: 'json' };
+
+applyFlowerCatalog(seed.flowers);
 
 test('花园：初始状态与默认值', () => {
   const state = createGardenState();
@@ -21,7 +24,7 @@ test('花园：初始状态与默认值', () => {
   assert.equal(state.water, START_WATER);
   assert.equal(state.plots.length, PLOT_COUNT);
   assert.ok(state.plots.every((plot) => plot === null));
-  assert.equal(FLOWERS.length, 30);
+  assert.equal(FLOWERS.length, 50);
   assert.equal(gardenProgress(state).collected, 0);
   assert.equal(gardenProgress(state).complete, false);
 });
@@ -40,7 +43,9 @@ test('花园：播种扣除资源，资源不足或花圃被占用时拒绝', ()
   assert.equal(plantAt(state, 99, 'tulip').reason, 'bad-plot');
   assert.equal(plantAt(state, 1, 'unknown').reason, 'unknown-flower');
 
-  // 荷花需要 4 阳光 4 雨露，初始剩下 4 阳光、3 雨露 → 雨露不足
+  const lotus = getFlower('lotus');
+  state.sun = lotus.cost.sun;
+  state.water = lotus.cost.water - 1;
   const lotusCheck = checkPlant(state, 1, 'lotus');
   assert.equal(lotusCheck.ok, false);
   assert.equal(lotusCheck.reason, 'no-water');
@@ -122,7 +127,7 @@ test('花园：收获进图鉴并空出花圃，可重复种植累计次数', ()
   assert.equal(harvestPlot(state, 2).reason, 'empty');
 });
 
-test('花园：集齐 30 种花图鉴完成', () => {
+test('花园：集齐 50 种花图鉴完成', () => {
   const state = createGardenState();
   for (let i = 0; i < FLOWERS.length; i += 1) {
     state.plots[0] = { flowerId: FLOWERS[i].id, stage: FLOWERS[i].stages };
@@ -130,10 +135,10 @@ test('花园：集齐 30 种花图鉴完成', () => {
     assert.equal(res.ok, true);
   }
   const progress = gardenProgress(state);
-  assert.equal(progress.collected, 30);
-  assert.equal(progress.total, 30);
+  assert.equal(progress.collected, 50);
+  assert.equal(progress.total, 50);
   assert.equal(progress.complete, true);
-  assert.equal(state.stats.harvested, 30);
+  assert.equal(state.stats.harvested, 50);
 });
 
 test('花园：normalize 能修复损坏数据', () => {
@@ -165,4 +170,15 @@ test('花园：normalize 能修复损坏数据', () => {
   assert.equal(normalized.stats.answered, 4);
   assert.equal(normalized.stats.correct, 0);
   assert.equal(normalized.stats.planted, 0);
+});
+
+test('花园：正式目录能同时恢复新版花卉和旧版别名', () => {
+  const state = normalizeGardenState({ collection: { hydrangea: 1, dandelion: 1 } });
+  assert.deepEqual(state.collection, { hydrangea: 1, 'babys-breath': 1 });
+  assert.equal(gardenProgress(state).collected, 2);
+});
+
+test('花园：图片未就绪时不绘制旧花朵', async () => {
+  const { drawFlower } = await import('../src/views/garden/scene.js');
+  assert.equal(drawFlower({}, getFlower('rose'), 4, 0, 0), false);
 });

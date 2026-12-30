@@ -42,7 +42,8 @@ export function mountGarden(root, ctx) {
   let viewTime = 0;
   let rafId = null;
   let lastTs = 0;
-  const world=meadow(); let canvasContext = null;
+  const world = meadow();
+  let canvasContext = null;
   let canvasDpr = 1;
   let reducedMotion = false;
 
@@ -83,11 +84,12 @@ export function mountGarden(root, ctx) {
 
   const sunValueEl = el('b', {}, String(garden.sun));
   const waterValueEl = el('b', {}, String(garden.water));
-  const codexCountEl = el('b', {}, '0/30');
-  const codexCountBottomEl = el('b', {}, '0/30');
+  const codexCountEl = el('b', {}, '…');
+  const codexCountBottomEl = el('b', {}, '…');
   const statCorrectEl = el('b', {}, '0');
 
   const openCodex = () => {
+    if (!ready) return;
     ctx.audio.play('click');
     openModal('codex');
   };
@@ -583,7 +585,7 @@ export function mountGarden(root, ctx) {
   /* ------------------------------------------------------------------ */
 
   function drawFrame() {
-    if (!canvasContext) return;
+    if (!ready || !canvasContext) return;
     canvasContext.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0);
     drawGarden(canvasContext, garden, { world,time: viewTime, hoverPlot, pressPlot, fx });
     if(garden.display){
@@ -617,26 +619,33 @@ export function mountGarden(root, ctx) {
   async function init() {
     try {
       const [saved, bank] = await Promise.all([
-        loadGameState(GAME_ID, normalizeGardenState),
+        // 先加载正式目录，再解析存档中的花卉 ID 和生长阶段。
+        loadFlowerCatalog().then(() => loadGameState(GAME_ID, normalizeGardenState)),
         loadQuestionBank().catch((error) => {
           bankError = error;
           return null;
         }),
-        loadFlowerCatalog()
+        world.ready
       ]);
       if (destroyed) return;
       garden = saved;
-      preloadFlowerImages(garden.plots.filter(Boolean).map(p => getFlower(p.flowerId)).filter(Boolean));
+      await preloadFlowerImages(garden.plots);
       if (bank) {
         deck = createQuestionDeck(bank, { grade: ctx.settings.grade, editions: ctx.settings.editions });
         if (deck.total() === 0) bankError = new Error('当前年级暂无题目');
       }
     } catch (error) {
       if (destroyed) return;
-      bankError = error;
+      console.error('花圃加载失败', error);
+      loadingEl.replaceChildren('花圃加载失败，请检查游戏服务。', el('button', {
+        type: 'button', class: 'garden-codex-btn', onclick: () => window.location.reload()
+      }, '重新加载'));
+      return;
     }
     if (destroyed) return;
     ready = true;
+    drawFrame();
+    rafId = requestAnimationFrame(frame);
     loadingEl.hidden = true;
     updateHud();
     if (bankError) showToast('题库读取失败，暂时只能种花不能答题，刷新页面再试试', 3600);
@@ -644,9 +653,6 @@ export function mountGarden(root, ctx) {
 
   setupCanvas();
   reducedMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  updateHud();
-  drawFrame();
-  rafId = requestAnimationFrame(frame);
   init();
 
   return {

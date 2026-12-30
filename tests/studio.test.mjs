@@ -9,7 +9,10 @@ import { drawRoster, ROSTER } from '../src/views/quiz/students.js';
 import { make } from '../src/views/garden/arrangement.js';
 import { normalizeGardenState, gardenProgress } from '../src/views/garden/logic.js';
 import { ITEMS } from '../src/views/dressup/items.js';
-import { FLOWERS } from '../src/views/garden/flowers.js';
+import { applyFlowerCatalog, FLOWERS } from '../src/views/garden/flowers.js';
+import seed from '../data/seed-flowers.json' with { type: 'json' };
+
+applyFlowerCatalog(seed.flowers);
 
 test('全班 20 人，开局不重复抽取 10 人，不改动人物池', () => {
   assert.equal(new Set(ROSTER.map((s) => s.name)).size, 20);
@@ -39,14 +42,14 @@ test('换装素材分类与 PNG 文件完整性', () => {
   }
 });
 test('旧花园迁移、花束原子扣减和 SQLite 重启恢复', async (t) => {
-  assert.equal(new Set(FLOWERS.map((f) => f.name)).size, 30);
+  assert.equal(new Set(FLOWERS.map((f) => f.name)).size, 50);
   const dir = await mkdtemp(join(tmpdir(), 'jsy-bouquet-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const opt = { dbPath: join(dir, 'garden.db') };
   const collection = { rose: 5, 'garden-16': 3 };
   await saveGameState('garden', { version: 1, collection }, opt);
   const state = normalizeGardenState((await getGameState('garden', opt)).state);
-  const stems = ['rose', 'rose', 'rose', 'garden-16', 'garden-16'].map((id, i) => ({
+  const stems = ['rose', 'rose', 'rose', 'lily', 'lily'].map((id, i) => ({
     id,
     x: i * 10,
     y: 0,
@@ -56,8 +59,8 @@ test('旧花园迁移、花束原子扣减和 SQLite 重启恢复', async (t) =>
   assert.ok(make(state, draft));
   assert.equal(make(state, draft), false);
   assert.equal(make(state, { ...draft, id: 'two' }), false);
-  assert.deepEqual(state.stock, { rose: 2, 'garden-16': 1 });
-  assert.deepEqual(state.collection, collection);
+  assert.deepEqual(state.stock, { rose: 2, lily: 1 });
+  assert.deepEqual(state.collection, { rose: 5, lily: 3 });
   assert.equal(gardenProgress(state).collected, 2);
   await saveGameState('garden', state, opt);
   const saved = normalizeGardenState((await getGameState('garden', opt)).state);
