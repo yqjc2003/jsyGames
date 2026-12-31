@@ -716,7 +716,7 @@ export function mountQuiz(root, ctx) {
     const minCenter = half + 8;
     const maxCenter = Math.max(minCenter, wrapWidth - half - 8);
     const left = clamp(anchor.x, minCenter, maxCenter);
-    const top = Math.max(10, anchor.y - 7);
+    const top = Math.max(answerBubble.offsetHeight + 3, anchor.y - 7);
     answerBubble.style.left = `${left}px`;
     answerBubble.style.top = `${top}px`;
   }

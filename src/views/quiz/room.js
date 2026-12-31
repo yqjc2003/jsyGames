@@ -1,115 +1,233 @@
-import { studio } from '../../core/studio.js';
-import { createClassroom as fallback } from './classroom.js';
-export function createClassroom(canvas, options) {
-  const world = studio(960, 540);
-  if (!world) return fallback(canvas, options);
-  const { scene, shape: s, box: b, group } = world,
-    ctx = canvas.getContext('2d');
-  canvas.width = 960;
-  canvas.height = 540;
-  const wood = '#bc7954',
-    pine = '#ffcc88',
-    white = '#fff6da',
-    dark = '#332339';
-  b(scene, 480, 270, -300, 970, 550, 20, '#ffe7bf');
-  b(scene, 480, 160, -279, 960, 320, 12, '#dda57e');
-  for (let j = 0; j < 14; j++) b(scene, j * 76, 160, -270, 2, 320, 2, wood);
-  b(scene, 480, 420, -260, 510, 205, 10, wood);
-  b(scene, 480, 420, -251, 488, 186, 10, '#245951');
-  for (let x of [106, 854]) {
-    b(scene, x, 434, -261, 192, 201, 10, white);
-    for (let a of [-1, 1]) for (let d of [-1, 1]) b(scene, x + a * 44, 434 + d * 46, -245, 80, 84, 8, '#92dfff');
-    for (let j = 0; j < 5; j++) s(scene, x - 75 + j * 38, 360, -230, 30, 20 + (j % 2) * 18, 10, '#79b68c');
-  }
-  // 学生和课桌共用座位坐标，起立只移动学生。
-  const kids = options.roster.map((k, i) => {
-    let row = i < 3 ? 0 : i < 6 ? 1 : 2,
-      x = row === 2 ? 132 + (i - 6) * 232 : 193 + (i % 3) * 287,
-      y = 405 - row * 146;
-    const desk = group(scene, x, y, -100 + row * 260),
-      person = group(desk, 0, 0, 0);
-    s(desk, 0, -108, -20, 88, 12, 5, '#b97b5d');
-    s(person, 0, -53, 0, 39, 40, 22, k.shirt);
-    s(person, 0, 3, -8, 46, 45, 34, k.hairColor);
-    s(person, 0, 0, 0, 43, 39, 34, k.skin);
-    for (let side of [-1, 1]) {
-      s(person, side * 41, -3, 2, 8, 10, 6, k.skin);
-      s(person, side * 16, -4, 32, 5, 7, 4, dark);
-      s(person, side * 15, -2, 36, 1.8, 2, 1, white);
-      s(person, side * 25, -14, 27, 7, 3, 2, '#ff938b');
-      if (k.glasses) {
-        s(person, side * 16, -4, 31, 14, 13, 3, dark);
-        s(person, side * 16, -4, 34, 12, 11, 1, k.skin);
-        s(person, side * 16, -4, 36, 5, 6, 1, dark);
-      }
-      if (k.hair === 'buns' || (k.hair === 'ponytail' && side === 1))
-        s(person, side * 38, 31, 1, 19, 21, 20, k.hairColor);
-      if (['bob', 'long'].includes(k.hair))
-        s(person, side * 40, -10, 9, 9, k.hair === 'long' ? 53 : 32, 13, k.hairColor);
-      if (side !== k.armSide) s(person, side * 33, -58, 29, 12, 19, 9, k.skin);
-    }
-    for (let j = -2; j <= 2; j++)
-      s(
-        person,
-        j * 15,
-        26 - j * j * 1.5,
-        23 - Math.abs(j) * 3,
-        15,
-        k.hair === 'buzz' ? 9 : 16 + j,
-        12,
-        k.hairColor
-      ).rotation.z = 0.5;
-    for (let j = -3; j <= 3; j++) s(person, j * 2, -18 + j * j * 0.32, 33, 1.8, 1.5, 1, dark);
-    for (let side of [-1, 1]) {
-      const collar = s(person, side * 9, -40, 25, 11, 5, 6, white);
-      collar.rotation.z = side * 0.55;
-    }
-    if (k.glasses) b(person, 0, -3, 35, 8, 2, 2, dark);
-    if (k.hair === 'buns' || k.hair === 'ponytail') s(person, 32, 19, 25, 7, 6, 6, k.shirt);
-    const arm = group(person, 34 * k.armSide, -41, 9);
-    s(arm, 0, -16, 0, 12, 20, 12, k.shirt);
-    s(arm, 0, -43, 0, 9, 23, 10, k.skin);
-    s(arm, 0, -69, 0, 12, 14, 10, k.skin);
-    b(desk, 0, -90, 53, 169, 44, 22, wood);
-    b(desk, 0, -67, 64, 180, 16, 44, pine);
-    b(desk, 0, -60, 88, 60, 8, 3, white);
-    return { person, arm, x, y, k };
+import { ROSTER } from './students.js';
+
+const ink = '#543b49';
+const paper = '#fffdf1';
+const coats = [
+  ['#ffbd62', '#d57b35'],
+  ['#fff9ed', '#cc9983'],
+  ['#c6baff', '#8777be'],
+  ['#efa876', '#b06448'],
+  ['#a6e2eb', '#589fb5'],
+  ['#ffc3cc', '#db778c'],
+  ['#ffe788', '#d39c37'],
+  ['#d4eaaa', '#84ae65'],
+];
+
+export function createClassroom(canvas, { roster, onResize }) {
+  const c = canvas.getContext('2d');
+  canvas.width = 1920;
+  canvas.height = 1080;
+  c.scale(2, 2);
+  c.lineCap = c.lineJoin = 'round';
+  c.textAlign = 'center';
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const kids = roster.map((student, i) => {
+    const row = i < 3 ? 0 : i < 6 ? 1 : 2;
+    const id = ROSTER.findIndex((k) => k.id === student.id);
+    return {
+      ...student,
+      animal: ['cat', 'rabbit', 'bear', 'pup', 'mouse'][id % 5],
+      coat: coats[id % coats.length],
+      lift: 0,
+      stand: 0,
+      x: row === 2 ? 126 + (i - 6) * 236 : 192 + (i % 3) * 288,
+      y: 124 + row * 151,
+    };
   });
   let raised = [],
     selected = null,
     hover = null,
-    frame;
+    frame = null;
+
+  function paint(fill, stroke, width = 4) {
+    if (fill) {
+      c.fillStyle = fill;
+      c.fill();
+    }
+    if (stroke) {
+      c.strokeStyle = stroke;
+      c.lineWidth = width;
+      c.stroke();
+    }
+  }
+  function oval(x, y, w, h, fill, stroke, width, angle = 0) {
+    c.beginPath();
+    c.ellipse(x, y, w, h, angle, 0, Math.PI * 2);
+    paint(fill, stroke, width);
+  }
+  function box(x, y, w, h, r, fill, stroke, width) {
+    c.beginPath();
+    c.roundRect(x, y, w, h, r);
+    paint(fill, stroke, width);
+  }
+  function line(color, width, ...points) {
+    c.beginPath();
+    c.moveTo(points[0], points[1]);
+    for (let i = 2; i < points.length; i += 2) c.lineTo(points[i], points[i + 1]);
+    paint(null, color, width);
+  }
+  function room() {
+    box(0, 0, 960, 540, 0, '#fff2b9');
+    box(0, 185, 960, 360, 0, '#bdebdc');
+    line('#75c7bb', 9, 0, 185, 960, 185);
+    box(0, 320, 960, 220, 0, '#ffdfac');
+    line('#ecb87c', 10, 0, 320, 960, 320);
+    for (const x of [10, 822]) {
+      box(x, 23, 128, 139, 9, '#94e3ff', '#60bfd9', 5);
+      oval(x + 88, 56, 19, 19, '#ffe65b', '#ffbe3d');
+      for (const dx of [22, 39, 54]) oval(x + dx, 85, 17, dx === 39 ? 18 : 11, paper);
+      oval(x + 49, 139, 48, 19, '#94d76b');
+      oval(x + 94, 144, 32, 14, '#62bd78');
+      line(paper, 7, x + 64, 26, x + 64, 157);
+      line(paper, 7, x + 4, 105, x + 124, 105);
+      box(x - 4, 155, 136, 11, 5, paper, '#69bbcf', 3);
+    }
+    for (let i = 0; i < 16; i++) {
+      const x = 160 + 40 * i,
+        y = 6 + 18 * Math.sin((i * Math.PI) / 16);
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + 35, y);
+      c.lineTo(x + 18, y + 25);
+      c.closePath();
+      paint(['#ff8799', '#56c9b0', '#ffa450', '#85baff'][i % 4]);
+    }
+    for (const x of [336, 624]) {
+      box(x - 46, 70, 92, 78, 6, paper, '#e8ba78');
+      for (let j = 0; j < 4; j++) {
+        c.beginPath();
+        c.arc(x, 130, 34 - j * 8, Math.PI, 2 * Math.PI);
+        paint(null, ['#ff8086', '#ffc451', '#7ed4a3', '#7abefa'][j], 8);
+      }
+      box(x - 17, 63, 34, 14, 2, '#75d7c0');
+    }
+  }
+
+  function face(k, speaking) {
+    const [fur, edge] = k.coat;
+    for (const side of [-1, 1]) {
+      c.save();
+      c.scale(side, 1);
+      if (k.animal === 'cat') {
+        c.beginPath();
+        c.moveTo(14, -30);
+        c.lineTo(37, -49);
+        c.lineTo(43, -11);
+        paint(fur, edge);
+        line('#ff998a', 6, 28, -29, 35, -37, 36, -26);
+      } else if (k.animal === 'rabbit') {
+        oval(19, -40, 12, 26, fur, edge, 4, 0.22);
+        oval(20, -45, 5, 14, '#ffa2aa', null, 0, 0.22);
+      } else if (k.animal === 'pup') {
+        oval(43, -6, 15, 30, edge, edge, 3, -0.31);
+      } else {
+        const r = k.animal === 'mouse' ? 21 : 14;
+        oval(34, -27, r, r, fur, edge);
+        oval(34, -27, r * 0.6, r * 0.6, '#ffa3a1');
+      }
+      c.restore();
+    }
+    oval(0, 0, 46, 36, fur, edge, 4);
+    if (k.animal === 'pup' || k.animal === 'bear') oval(0, 13, 21, 16, '#fff2cf');
+    if (k.glasses) line(ink, 3, -6, -4, 6, -4);
+    for (const s of [-1, 1]) {
+      oval(s * 31, 10, 8, 7, '#ff918e');
+      oval(s * 16, -5, 10, 11, 'white', k.glasses ? ink : edge, k.glasses ? 3 : 2);
+      oval(s * 16 + 1, -5, 4, 5, ink);
+      oval(s * 16 + 2, -7, 1.5, 1.5, 'white');
+      if (k.animal === 'cat' || k.animal === 'mouse') {
+        for (const dy of [-4, 5]) line(edge, 2.5, s * 37, 9 + dy, s * 54, 9 + dy * 2);
+      }
+    }
+    oval(0, 6, 5, 3.5, ink);
+    if (speaking) {
+      oval(0, 19, 10, 8, ink);
+      oval(1, 22, 6, 3, '#ff8799');
+    } else {
+      c.beginPath();
+      c.moveTo(-12, 15);
+      c.quadraticCurveTo(0, 28, 13, 14);
+      paint(null, ink, 3.5);
+    }
+  }
+
+  function drawKid(k, i) {
+    const active = raised.includes(i),
+      chosen = selected === i;
+    const [fur, edge] = k.coat;
+    c.save();
+    c.translate(k.x, k.y);
+    oval(0, 98, 98, 10, '#ac765338');
+    c.save();
+    c.translate(0, -k.stand);
+    if (chosen || hover === i) oval(0, 4, 64, 58, '#fff58a', '#ffbe35', 5);
+    for (const s of [-1, 1]) {
+      const t = s === k.armSide ? k.lift : 0;
+      const x = s * (46 + 24 * t),
+        y = 54 - 98 * t;
+      line(edge, 14, s * 26, 45, s * 56, 46 - 45 * t, x, y);
+      line(fur, 8, s * 26, 45, s * 56, 46 - 45 * t, x, y);
+      if (t > 0.8) {
+        for (const d of [-1, 0, 1]) {
+          line('#ff9733', 5, x + d * 20, y - 23 + Math.abs(d) * 6, x + d * 28, y - 34 + Math.abs(d) * 9);
+          line(edge, 7, x + d * 6, y - 4, x + d * 10, y - 15 + Math.abs(d) * 4);
+        }
+      }
+      oval(x, y, 11, 11, fur, edge, 3);
+    }
+    oval(0, 58, 35, 36, k.shirt, ink, 3);
+    oval(0, 44, 4, 4, paper);
+    face(k, chosen);
+    c.restore();
+    box(-83, 61, 166, 38, 9, '#f3a75b', '#c37842');
+    box(-91, 52, 182, 16, 7, '#ffce79', '#c37842');
+    for (const s of [-1, 1]) box(s === 1 ? 0 : -31, 49, 31, 13, 4, paper, '#ca9660', 2);
+    line(k.shirt, 5, 44, 58, 68, 55);
+    box(
+      -42,
+      67,
+      84,
+      31,
+      12,
+      chosen || hover === i ? '#ffeb68' : active ? '#acffe0' : paper,
+      active ? '#239875' : '#cf8146',
+      3,
+    );
+    c.font = 'bold 23px "Microsoft YaHei",sans-serif';
+    c.fillStyle = ink;
+    c.fillText(k.name, 0, 91);
+    c.restore();
+  }
+
   function render() {
+    frame = null;
     let moving = false;
-    kids.forEach(({ person, arm, k }, i) => {
-      arm.rotation.z += ((raised.includes(i) ? 2.78 : 0.32) * k.armSide - arm.rotation.z) * 0.22;
-      if (
-        Math.abs(arm.rotation.z - (raised.includes(i) ? 2.78 : 0.32) * k.armSide) > 0.003 ||
-        Math.abs(person.position.y - (selected === i ? 25 : 0)) > 0.03
-      )
-        moving = true;
-      person.position.y += ((selected === i ? 25 : 0) - person.position.y) * 0.22;
+    room();
+    kids.forEach((k, i) => {
+      for (const [key, target] of [
+        ['lift', raised.includes(i) ? 1 : 0],
+        ['stand', selected === i ? 20 : 0],
+      ]) {
+        const delta = target - k[key];
+        if (motion.matches || Math.abs(delta) < 0.01) k[key] = target;
+        else {
+          k[key] += delta * 0.25;
+          moving = true;
+        }
+      }
+      drawKid(k, i);
     });
-    world.paint(ctx);
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 18px Microsoft YaHei';
-    kids.forEach(({ x, y, k }, i) => {
-      ctx.fillStyle = i === hover ? '#ffef72' : raised.includes(i) ? '#89ffdf' : '#fff6de';
-      ctx.fillRect(x - 42, 540 - y + 75, 84, 28);
-      ctx.fillStyle = dark;
-      ctx.fillText(k.name, x, 540 - y + 96);
-    });
-    frame = moving ? requestAnimationFrame(render) : null;
+    if (moving) update();
   }
   function update() {
-    if (!frame) frame = requestAnimationFrame(render);
+    if (frame === null) frame = requestAnimationFrame(render);
   }
   render();
   return {
-    resize: options.onResize,
+    resize: onResize,
     reset() {
       raised = [];
-      selected = null;
+      selected = hover = null;
       update();
     },
     setHovered(i) {
@@ -128,22 +246,21 @@ export function createClassroom(canvas, options) {
       update();
     },
     getStudentAnchor(i) {
-      return {
-        x: (kids[i].x * canvas.clientWidth) / 960,
-        y: ((540 - kids[i].y - 63) * canvas.clientHeight) / 540
-      };
+      return { x: (kids[i].x * canvas.clientWidth) / 960, y: ((kids[i].y - 63) * canvas.clientHeight) / 540 };
     },
     hitTest(x, y) {
-      const i = kids.findIndex(
-        (k) =>
-          Math.abs(k.x - (x * 960) / canvas.clientWidth) < 92 &&
-          Math.abs(540 - k.y + 29 - (y * 540) / canvas.clientHeight) < 74
-      );
+      const px = (x * 960) / canvas.clientWidth,
+        py = (y * 540) / canvas.clientHeight;
+      // 举起的手可能与上一排的桌沿重叠。
+      for (const i of raised) {
+        const k = kids[i];
+        if (Math.hypot(px - k.x - 70 * k.armSide, py - k.y + 44) < 28) return i;
+      }
+      const i = kids.findIndex((k) => Math.abs(px - k.x) < 94 && py >= k.y - 51 && py < k.y + 100);
       return i < 0 ? null : i;
     },
     destroy() {
       cancelAnimationFrame(frame);
-      world.destroy();
-    }
+    },
   };
 }
