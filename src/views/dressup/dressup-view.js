@@ -2,7 +2,7 @@ import { pages } from '../../core/pages.js';
 /**
  * 梦幻换装屋（#/dressup）· 贴图版：
  * 用透明贴图精灵（img + CSS 绝对定位）叠出小仙女：背景 → 发型与脸 → 服装与身体 → 头饰 → 配饰；
- * 全程不用 Canvas 绘制。
+ * 仅导出 PNG 时使用离屏 Canvas。
  * 玩法：按主题搭出造型 → 满足要求后走上舞台走秀得灵感星 → 灵感星解锁新单品；
  * 答对灵感题（语数英题库）也能 +1 灵感星。进度存入 /api/game-state/dressup。
  */
@@ -22,6 +22,7 @@ import {
   itemsOfCategory
 } from './items.js';
 import {
+  THEME_REWARD,
   awardAnswer,
   checkRunway,
   completedThemeCount,
@@ -36,7 +37,7 @@ import {
 import { STAGE } from './layout.js';
 
 const GAME_ID = 'dressup';
-const WALK_DURATION = 1.8;
+const WALK_DURATION = 2.6;
 const POSE_DURATION = 1.4;
 const RUNWAY_DURATION = WALK_DURATION + POSE_DURATION;
 
@@ -200,13 +201,69 @@ export function mountDressup(root, ctx) {
 
   const showResultEl = el('div', { class: 'show-result', role: 'status', 'aria-live': 'polite', hidden: true });
 
+  const exportButton = el('button', {
+    type: 'button', class: 'dressup-export', disabled: true, onclick: exportOutfit
+  }, '📷 导出穿搭图片');
+
+  async function exportOutfit() {
+    if (!ready || destroyed || exportButton.disabled) return;
+    exportButton.disabled = true;
+    exportButton.textContent = '正在生成图片…';
+    try {
+      // 固定点击时的搭配，避免换装动画、提示和走秀缩放进入图片。
+      const items = ['background', ...LAYER_ORDER].map(key => getItem(state.outfit[key])).filter(item => item?.sprite);
+      const images = await Promise.all(items.map(async item => {
+        const image = new Image();
+        image.src = item.sprite;
+        await image.decode();
+        return image;
+      }));
+      if (destroyed) return;
+      const canvas = document.createElement('canvas');
+      const { width, height } = STAGE;
+      canvas.width = width * 3;
+      canvas.height = height * 3;
+      const brush = canvas.getContext('2d');
+      brush.scale(3, 3);
+      brush.imageSmoothingQuality = 'high';
+      brush.fillStyle = '#fff7fb';
+      brush.fillRect(0, 0, width, height);
+      items.forEach(({ category, fit }, index) => {
+        const image = images[index];
+        if (category === 'background') {
+          const scale = Math.max(width / image.width, height / image.height);
+          const w = image.width * scale;
+          const h = image.height * scale;
+          brush.drawImage(image, (width - w) / 2, (height - h) / 2, w, h);
+        } else {
+          const offset = category === 'hair' || category === 'headwear' ? 2 * width / stageEl.clientWidth : 0;
+          brush.drawImage(image, fit.x, fit.y + offset, fit.w, fit.h || fit.w * image.height / image.width);
+        }
+      });
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      if (destroyed) return;
+      const url = URL.createObjectURL(blob);
+      const link = el('a', { href: url, download: '梦幻换装屋-' + items.find(item => item.category === 'dress').name + '.png' });
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (error) {
+      console.error(error);
+      if (!destroyed) showToast('图片生成失败，请稍后再试');
+    } finally {
+      exportButton.disabled = false;
+      exportButton.textContent = '📷 导出穿搭图片';
+    }
+  }
+
   const stagePanel = el(
     'section',
     { class: 'stage-panel', 'aria-label': '换装舞台' },
     stageFrame,
+    exportButton,
     showResultEl
   );
 
+  const pager = el('div', { class: 'show-pager' });
   const themeTabsEl = el('div', { class: 'theme-tabs', role: 'group', 'aria-label': '穿搭主题' });
   const themeDetailEl = el('div', { class: 'theme-detail' });
 
@@ -219,6 +276,7 @@ export function mountDressup(root, ctx) {
       el('h2', { class: 'panel-title' }, el('span', { 'aria-hidden': 'true' }, '👗'), ' 穿搭主题'),
       el('span', { class: 'panel-note' }, '满足要求 → 走秀 → 灵感星')
     ),
+    pager,
     themeTabsEl,
     themeDetailEl
   );
@@ -399,8 +457,15 @@ export function mountDressup(root, ctx) {
   }
 
   function renderThemeTabs() {
+    const page = Math.floor(THEME_IDS.indexOf(activeThemeId) / 4);
+    const pages = Math.ceil(THEMES.length / 4);
+    const pageButton = (delta, label) => el('button', {
+      type: 'button', disabled: page + delta < 0 || page + delta >= pages || Boolean(runway),
+      onclick: () => selectTheme(THEME_IDS[(page + delta) * 4])
+    }, label);
+    pager.replaceChildren(pageButton(-1, '‹ 上一页'), el('span', {}, `第 ${page + 1} / ${pages} 页`), pageButton(1, '下一页 ›'));
     themeTabsEl.replaceChildren(
-      ...THEMES.map((theme) => {
+      ...THEMES.slice(page * 4, page * 4 + 4).map((theme) => {
         const st = themeState(state, theme.id);
         const active = theme.id === activeThemeId;
         const metaText = st.completed ? '已走秀' : `${st.metCount}/${st.total} 已满足`;
@@ -443,18 +508,22 @@ export function mountDressup(root, ctx) {
     const missingCount = st.total - st.metCount;
     const percent = st.total > 0 ? Math.round((st.metCount / st.total) * 100) : 0;
 
+    const reward = theme.reward ?? THEME_REWARD;
+    const cost = theme.requirements.reduce((sum, { itemId }) =>
+      itemId && !isUnlocked(state, itemId) ? sum + getItem(itemId).price : sum, 0);
     let buttonText;
     if (running) buttonText = '✨ 正在走秀…';
+    else if (st.completed) buttonText = '✨ 再走一次秀';
     else if (!st.complete) buttonText = `还差 ${missingCount} 项要求`;
-    else if (st.completed) buttonText = '✨ 再走一次秀（+1 灵感星）';
-    else buttonText = '✨ 走上舞台走秀（+3 灵感星）';
+    else buttonText = `✨ 走上舞台走秀（+${reward} 灵感星）`;
 
     let hintText;
     if (running) hintText = '小仙女正在舞台上，等一等她摆好造型～';
+    else if (st.completed) hintText = '首通奖励已领取，换上喜欢的搭配就能无限次走秀！';
     else if (st.complete) {
-      hintText = st.completed ? '这个主题已经走过秀啦；再走一次还能拿 1 颗灵感星。' : '全部要求都满足啦！走秀首次完成可得 3 颗灵感星。';
+      hintText = `全部要求都满足啦！首通可得 ${reward} 颗灵感星。`;
     } else {
-      hintText = `小提示：${st.missingLabels[0]}`;
+      hintText = theme.reward ? (cost > state.stars ? `还差 ${cost - state.stars} 颗星，去灵感答题吧！` : `点击要求找单品 · 还需花费 ${cost} 星`) : `小提示：${st.missingLabels[0]}`;
     }
 
     themeDetailEl.replaceChildren(
@@ -466,7 +535,7 @@ export function mountDressup(root, ctx) {
           'div',
           { class: 'theme-detail-text' },
           el('h3', { class: 'theme-name' }, theme.name),
-          el('p', { class: 'theme-desc' }, theme.desc)
+          el('p', { class: 'theme-desc' }, theme.reward ? `${theme.desc} · 首通 +${reward} 星` : theme.desc)
         ),
         st.completed ? el('span', { class: 'theme-done-badge' }, '已走秀 ✓') : null
       ),
@@ -490,7 +559,7 @@ export function mountDressup(root, ctx) {
       el(
         'ul',
         { class: 'req-list', 'aria-label': '穿搭要求' },
-        st.items.map((entry) =>
+        st.items.map((entry, index) =>
           el(
             'li',
             { class: `req-item${entry.met ? ' is-met' : ''}` },
@@ -498,7 +567,19 @@ export function mountDressup(root, ctx) {
             el(
               'span',
               { class: 'req-body' },
-              el('span', { class: 'req-label' }, entry.label),
+              theme.requirements[index].itemId && !entry.met
+                ? el('button', {
+                    type: 'button', class: 'req-label find-piece', disabled: running,
+                    onclick: () => {
+                      activeCategory = entry.category;
+                      renderWardrobe();
+                      const card = itemButtons.get(theme.requirements[index].itemId);
+                      card.focus({ preventScroll: true });
+                      card.scrollIntoView({ block: 'nearest' });
+                      popItemCard(theme.requirements[index].itemId, 'is-pop');
+                    }
+                  }, entry.label + ' ›')
+                : el('span', { class: 'req-label' }, entry.label),
               el('span', { class: 'req-current' }, `当前：${entry.item ? entry.item.name : '—'}`)
             ),
             entry.met ? el('span', { class: 'req-sparkle', 'aria-hidden': 'true' }, '✦') : null
@@ -510,7 +591,7 @@ export function mountDressup(root, ctx) {
         {
           type: 'button',
           class: 'btn btn-accent runway-btn',
-          disabled: !ready || running || !st.complete,
+          disabled: !ready || running || (!st.complete && !st.completed),
           onclick: () => startRunway()
         },
         buttonText
@@ -625,7 +706,7 @@ export function mountDressup(root, ctx) {
           el('p', { class: 'show-result-sub' }, `「${theme.icon} ${theme.name}」${firstTime ? '首次完成' : '又来走了一次秀'}`)
         )
       ),
-      el(
+      firstTime && el(
         'div',
         { class: 'show-result-stars', role: 'img', 'aria-label': '走秀评星：三颗星' },
         el('span', { class: 'star is-on', 'aria-hidden': 'true' }, '★'),
@@ -635,10 +716,10 @@ export function mountDressup(root, ctx) {
       el(
         'p',
         { class: 'show-result-reward' },
-        firstTime ? `获得 ${reward} 颗灵感星 ✨（现在共有 ${stars} 颗）` : `再次走秀获得 ${reward} 颗灵感星 ✨（现在共有 ${stars} 颗）`
+        firstTime ? `获得 ${reward} 颗灵感星 ✨（现在共有 ${stars} 颗）` : `首通奖励已领取，当前共有 ${stars} 颗灵感星`
       ),
       allDone
-        ? el('p', { class: 'show-result-alldone' }, '🏆 四个主题全部走过秀啦！你就是换装小达人！')
+        ? el('p', { class: 'show-result-alldone' }, '🏆 衣橱全收集，所有主题都走过秀啦！你就是换装小达人！')
         : null,
       el(
         'div',
@@ -687,7 +768,8 @@ export function mountDressup(root, ctx) {
   function nextThemeId(fromId) {
     const index = THEME_IDS.indexOf(fromId);
     if (index < 0) return THEME_IDS[0];
-    return THEME_IDS[(index + 1) % THEME_IDS.length];
+    const order = [...THEME_IDS.slice(index + 1), ...THEME_IDS.slice(0, index + 1)];
+    return order.find(id => !state.themes[id].completed) ?? order[0];
   }
 
   /* ------------------------------------------------------------------ */
@@ -791,13 +873,18 @@ export function mountDressup(root, ctx) {
     runway = { startedAt: performance.now() / 1000, themeId: activeThemeId };
     stageEl.classList.remove('is-runway');
     void stageEl.offsetWidth;
+    stageFrame.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     stageEl.classList.add('is-runway');
     renderStageChip();
     renderThemeDetail();
     renderResult();
     runwayTimers.push(
       setTimeout(() => {
-        if (!destroyed && runway) ctx.audio.play('star');
+        if (!destroyed && runway) {
+          ctx.audio.play('star');
+          stageBadgeEl.textContent = '✨ 定格亮相';
+          startBurst();
+        }
       }, WALK_DURATION * 1000)
     );
     runwayTimers.push(
@@ -826,18 +913,18 @@ export function mountDressup(root, ctx) {
       reward: res.reward,
       stars: res.stars,
       completedThemes: res.completedThemes,
-      allDone: res.completedThemes >= THEMES.length
+      allDone: res.firstTime && res.completedThemes >= THEMES.length
     };
     ctx.audio.play('finish');
     renderAll();
     showToast(
-      res.firstTime ? `🎉 走秀成功！首次完成「${theme.name}」+${res.reward} 灵感星` : `🎉 走秀成功！再次完成「${theme.name}」+${res.reward} 灵感星`,
+      res.firstTime ? `🎉 走秀成功！首次完成「${theme.name}」+${res.reward} 灵感星` : `🎉 走秀成功！「${theme.name}」可以继续自由走秀啦！`,
       3200
     );
-    if (res.completedThemes >= THEMES.length) {
+    if (res.firstTime && res.completedThemes >= THEMES.length) {
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
-        if (!destroyed) showToast(`🏆 四个主题全部走过秀！你一共拥有 ${state.stars} 颗灵感星，太棒了！`, 4400);
+        if (!destroyed) showToast(`🏆 衣橱全收集，所有主题都走过秀！你一共拥有 ${state.stars} 颗灵感星，太棒了！`, 4400);
       }, 3400);
     }
   }
@@ -901,6 +988,7 @@ export function mountDressup(root, ctx) {
     }
     if (destroyed) return;
     ready = true;
+    exportButton.disabled = false;
     stageLoadingEl.hidden = true;
     const firstIncomplete = THEMES.find((theme) => !state.themes[theme.id]?.completed);
     activeThemeId = firstIncomplete ? firstIncomplete.id : THEMES[0].id;

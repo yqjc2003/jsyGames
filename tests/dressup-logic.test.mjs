@@ -28,7 +28,7 @@ function cheapestFor(requirement) {
   return candidates[0] ?? null;
 }
 
-test('衣柜数据：189 件贴图单品及两个空选项、5 个部位、4 个主题，覆盖完整且可满足', () => {
+test('衣柜数据：189 件贴图单品及两个空选项、5 个部位、62 个主题，覆盖完整且可满足', () => {
   assert.equal(new Set(ITEMS.map((item) => item.id)).size, ITEMS.length);
   assert.equal(ITEMS.length, 191);
 
@@ -95,8 +95,8 @@ test('衣柜数据：189 件贴图单品及两个空选项、5 个部位、4 个
   }
   assert.deepEqual(INITIAL_OUTFIT, state.outfit);
 
-  assert.equal(THEMES.length, 4);
-  for (const theme of THEMES) {
+  assert.equal(THEMES.length, 62);
+  for (const theme of THEMES.slice(0, 4)) {
     assert.equal(theme.requirements.length, 3, `${theme.id} 应有 3 条要求`);
     const categories = theme.requirements.map((requirement) => requirement.category);
     assert.equal(new Set(categories).size, 3, `${theme.id} 的 3 条要求应位于不同部位`);
@@ -180,7 +180,7 @@ test('解锁与换装：灵感星不足不能解锁，解锁后扣除灵感星�
   assert.equal(state.outfit.dress, 'dress-tweed');
 });
 
-test('走秀：要求没满足不能走秀，首次完成 +3，重玩 +1', () => {
+test('走秀：首通需满足要求，奖励只发一次，之后可自由走秀', () => {
   const state = createDressupState();
   const blocker = checkRunway(state, 'ball');
   assert.equal(blocker.ok, false);
@@ -206,7 +206,17 @@ test('走秀：要求没满足不能走秀，首次完成 +3，重玩 +1', () =>
   assert.equal(again.ok, true);
   assert.equal(again.firstTime, false);
   assert.equal(again.reward, REPEAT_REWARD);
-  assert.equal(again.stars, START_STARS + 4);
+  assert.equal(again.reward, 0);
+  assert.equal(again.stars, first.stars);
+  const restored = normalizeDressupState(state);
+  equipItem(restored, 'dress', 'dress-hoodie');
+  assert.equal(themeState(restored, 'garden').complete, false);
+  for (let i = 0; i < 100; i++) {
+    const replay = completeRunway(restored, 'garden');
+    assert.equal(replay.ok, true);
+    assert.equal(replay.reward, 0);
+    assert.equal(replay.stars, first.stars);
+  }
   assert.equal(state.themes.garden.times, 2);
   assert.equal(state.stats.shows, 2);
   assert.equal(themeState(state, 'garden').completed, true);
@@ -338,4 +348,25 @@ test('风格标签：国风 / 现代 / 宫廷 / 童话判定与混搭组合', ()
   assert.deepEqual(outfitStyles(fairy), ['fairytale']);
   assert.equal(evaluateTheme('fairytale', fairy).styleOk, true);
   assert.equal(evaluateTheme('fairytale', { ...fairy, accessory: 'acc-fan' }).styleOk, false);
+});
+
+test('老玩家零余额起步，依次完成进阶走秀能集齐全部贴图', () => {
+  const state = normalizeDressupState({
+    stars: 0,
+    themes: Object.fromEntries(['garden', 'modern', 'ball', 'fairytale'].map(id => [id, { completed: true }]))
+  });
+  assert.equal(completedThemeCount(state), 4);
+  for (const theme of THEMES.slice(4)) {
+    assert.equal(themeState(state, theme.id).complete, false);
+    for (const { itemId, category } of theme.requirements) {
+      if (!state.unlocked.includes(itemId)) assert.ok(unlockItem(state, itemId).ok, itemId);
+      assert.ok(equipItem(state, category, itemId).ok);
+    }
+    const result = completeRunway(state, theme.id);
+    assert.ok(result.firstTime, theme.name);
+    assert.equal(result.reward, theme.reward);
+  }
+  assert.equal(completedThemeCount(state), THEMES.length);
+  assert.equal(state.unlocked.length, ITEMS.length);
+  assert.equal(completedThemeCount(normalizeDressupState(state)), THEMES.length);
 });

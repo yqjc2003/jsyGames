@@ -1,3 +1,4 @@
+import { SHOWS } from './shows.js';
 /**
  * 梦幻换装屋（贴图版）的衣柜数据：5 个部位、189 件素材及两个空选项、4 个穿搭主题。
  * 图片按单品 ID 命名，舞台位置见 layout.js。
@@ -422,6 +423,25 @@ export const THEMES = [
     ]
   }
 ];
+
+// 首场只用免费单品。每场首通提供下一场首次出现的单品所需的星星。
+const introduced = new Set(INITIAL_UNLOCKED);
+const shows = SHOWS.map(([name, ...ids], index) => {
+  let cost = 0;
+  const requirements = ids.map(itemId => {
+    const item = getItem(itemId);
+    if (!introduced.has(itemId)) cost += item.price;
+    introduced.add(itemId);
+    return { itemId, category: item.category, label: item.name };
+  });
+  const [icon, desc] = index < 12 ? ['🎀', '日常穿搭'] :
+    index < 20 ? ['👑', '宫廷舞会'] : index < 28 ? ['🪄', '童话冒险'] :
+    index < 36 ? ['🏮', '古韵华服'] : index < 45 ? ['🪷', '仙境奇遇'] : ['🌠', '环游梦境'];
+  return { id: 'show-' + ids[0], name, icon, desc, requirements, cost };
+});
+shows.forEach((show, index) => {
+  THEMES.push({ ...show, reward: Math.max(3, shows[index + 1]?.cost ?? 0) });
+});
 
 export const THEME_MAP = Object.fromEntries(THEMES.map((theme) => [theme.id, theme]));
 

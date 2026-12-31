@@ -1,7 +1,7 @@
 /**
  * 梦幻换装屋的纯逻辑（可在 Node 中单测，不依赖 DOM）：
  * - 搭配单品（发型/服装/头饰/配饰/背景），实时判断主题要求是否满足
- * - 灵感星：答对灵感题 +1；首次完成主题走秀 +3，重玩 +1
+ * - 灵感星：答对灵感题 +1；首次完成主题走秀按场次奖励，重玩不重复发奖
  * - 灵感星可解锁衣柜里带价格的新单品
  */
 import {
@@ -20,7 +20,7 @@ import {
 
 export const START_STARS = 6;
 export const THEME_REWARD = 3;
-export const REPEAT_REWARD = 1;
+export const REPEAT_REWARD = 0;
 export const MAX_STARS = 99999;
 export const MAX_STAT = 9999;
 
@@ -110,7 +110,7 @@ export function evaluateRequirement(requirement, outfit) {
   return {
     label: requirement.label,
     category: requirement.category,
-    met: itemHasAnyTag(item, requirement.tags),
+    met: requirement.itemId ? item?.id === requirement.itemId : itemHasAnyTag(item, requirement.tags),
     item
   };
 }
@@ -236,19 +236,19 @@ export function checkRunway(state, themeId) {
   const theme = getTheme(themeId);
   if (!theme) return { ok: false, reason: 'unknown-theme' };
   const evaluation = evaluateTheme(theme, state.outfit);
-  if (!evaluation.complete) {
+  if (!evaluation.complete && !state.themes[themeId]?.completed) {
     return { ok: false, reason: 'requirements-unmet', missing: evaluation.missingLabels };
   }
   return { ok: true, theme, evaluation };
 }
 
-/** 走秀结束结算：首次完成 +3 灵感星，重玩 +1 */
+/** 走秀结束结算：首次完成按场次奖励，重玩不重复发奖 */
 export function completeRunway(state, themeId) {
   const check = checkRunway(state, themeId);
   if (!check.ok) return check;
   const progress = state.themes[themeId] ?? createThemeProgress();
   const firstTime = !progress.completed;
-  const reward = firstTime ? THEME_REWARD : REPEAT_REWARD;
+  const reward = firstTime ? (check.theme.reward ?? THEME_REWARD) : REPEAT_REWARD;
   progress.completed = true;
   progress.times += 1;
   state.themes[themeId] = progress;
