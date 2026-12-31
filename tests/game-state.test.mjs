@@ -74,6 +74,8 @@ async function startServer(t) {
   const seedPath = path.join(dir, 'seed-questions.json');
   await fs.writeFile(seedPath, JSON.stringify({ version: 1, updatedAt: '2026-01-01T00:00:00.000Z', questions: [] }));
 
+  const migrationsDir = path.join(dir, 'migrations');
+  await fs.mkdir(migrationsDir);
   const child = spawn(process.execPath, [SERVER], {
     cwd: ROOT,
     env: {
@@ -81,6 +83,7 @@ async function startServer(t) {
       HOST: '127.0.0.1',
       PORT: '0',
       JSYGAMES_DB: dbPath,
+      JSYGAMES_MIGRATIONS_DIR: migrationsDir,
       JSYGAMES_SEED: seedPath,
       JSYGAMES_BANK: path.join(dir, 'legacy.json')
     },

@@ -1,0 +1,16 @@
+services:
+  jsygames:
+    image: node:24-alpine
+    user: "1000:1000"
+    working_dir: /app
+    command: ["node", "server.mjs"]
+    restart: unless-stopped
+    ports:
+      - "4173:4173"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "4173"
+      JSYGAMES_DB: /storage/jsyGames.db
+    volumes:
+      - ./app:/app:ro
+      - ./storage:/storage

@@ -132,9 +132,10 @@ npm test           # 运行全部自动化测试（node:test）
 - 去重：同 `subject + edition + grade` 下规范化题干（去空白、全角转半角、转小写）相同视为重复，不同教材版本允许同题干并存；无 `id` 且重复会跳过并计入 `skippedDuplicates`；带已存在的 `id` 视为原地更新；`mode: "append"` 时已存在 `id` 会报错。
 - 写入：SQLite 事务（`BEGIN IMMEDIATE` … `COMMIT`）整批原子提交；并发写入由 `busy_timeout` 等待锁；`updatedAt` 每次实际写入更新。
 - 首次初始化与迁移：数据库为空时，服务器或 MCP 首次调用会自动建表并导入题目——若旧版 `data/questions.json` 存在则优先导入（保留已有题目与 `updatedAt`），否则导入只读种子 `data/seed-questions.json`，都没有则建空库。完成后写入初始化标记，此后即使删光题目也不会重新灌入种子。数据库文件损坏或旧版 JSON 损坏时会报错拒绝读写，不会覆盖数据。
-- 种子题库：`data/seed-questions.json` 为只读种子，共 167 道自编题：三年级语文 47 / 数学 48 / 英语 48（供四个新游戏抽题），其余年级各有 1–2 道示例题（一、二、四年级每科 2 道，五、六年级每科 1 道），保证一至六年级都能抽题。
+- 题库数据升级通过编号 SQL 迁移脚本完成（见下方数据库结构迁移），不会在每次服务启动时自动替换旧题库。独立的原题库命令 `npm run db:migrate` 支持 `--mode auto|sync|replace`；注意原工具的 auto/replace 可能替换题库，非必要请使用 sync 或新的结构迁移命令。
+- 种子题库：`data/seed-questions.json` 为只读种子（version 2），共 1000 道三年级上学期选择题：统编语文 200、人教数学 200、人教 PEP 英语 200、苏教版数学 200、译林版英语 200，带 `edition` 教材版本字段。
 - 环境变量：`JSYGAMES_DB` 覆盖 SQLite 数据库路径（容器、测试隔离用），`JSYGAMES_SEED` 覆盖种子文件路径；`JSYGAMES_BANK` 仅作为旧版 JSON 题库的迁移来源路径。
-- `data/jsyGames.db` 是运行时文件，已被 `.gitignore` 忽略；全新克隆后首次启动会自动用种子创建 167 题。
+- `data/jsyGames.db`、`data/questions.backup-*.json` 是运行时文件，已被 `.gitignore` / `.dockerignore` 忽略；全新克隆或挂载空数据目录首次启动会自动用种子创建 1000 题，挂载旧目录则自动应用尚未执行的数据迁移，保留已编辑题目。
 
 ### 服务器接口
 
@@ -211,11 +212,21 @@ npm test           # 运行全部自动化测试（node:test）
 
 ## Docker / NAS 部署
 
+### 绿联 NAS 默认打包方式
+
+在项目根目录运行 `npm run pack:nas`，生成或替换 `jsyGames-UGREEN.zip`。Windows 和 macOS 使用系统 tar，Linux 需要 zip。上传解压后在绿联 Docker 项目中选择解压目录和 docker-compose.yml。首次启动需有 node:24-alpine 镜像，storage 需允许 UID 1000 写入。
+
+升级时停止容器，备份整个 storage，只替换 app 并启动。保留原有 storage 和自定义端口。打包不包含本地数据库。下方 Dockerfile 构建方式使用不同的数据目录，请勿混用。
+
+新增 SQL 放入 `lib/migrations/0002_name.sql`（编号唯一递增），打包后正常重启即可升级。结构迁移在打开数据库时执行，标记为数据迁移的 SQL 在题库和花卉初始化后执行；已有数据库自动创建完整 SQLite 快照，校验已执行脚本内容，失败回滚并停止启动。
+
+日常维护：`npm run db:schema -- status` 查看状态，`npm run db:schema -- check` 在临时副本预演，`npm run db:schema -- apply` 手工升级（也支持 `--db PATH` 与 `--json`）。默认使用现有数据库路径，不要在运行中的生产容器上重复启动旧版程序。详情见 [迁移约定](lib/migrations/README.md)。
+
 仓库提供 `Dockerfile`、`docker-compose.yml`、`.dockerignore`：
 
 - 基础镜像 `node:24-alpine`（多架构，amd64 / arm64 通用；纯 JS 无原生模块，无需编译工具链；使用镜像内 Node 24 自带的 `node:sqlite`）。
 - 容器内以非 root 用户 `node`（UID 1000）运行，`HOST=0.0.0.0`、`PORT=4173`、`JSYGAMES_DB=/app/data/jsyGames.db`。
-- 数据通过 bind mount 挂载宿主机 `./data` 到容器 `/app/data`；镜像内自带 `/app/seed-questions.json`，首次挂载空目录时会自动建库并导入种子题目（若旧版 `./data/questions.json` 存在则优先导入它）。
+- 数据通过 bind mount 挂载宿主机 `./data` 到容器 `/app/data`；镜像内自带 `/app/seed-questions.json`（1000 题，含教材版本），首次挂载空目录时会自动建库并导入；若挂载的是旧版题库，启动时按编号补充缺失题目，迁移前备份整个 SQLite 数据库。
 - 自带 healthcheck，每 30 秒请求一次 `http://127.0.0.1:4173/`。
 
 ### 部署步骤
@@ -272,7 +283,7 @@ npm test           # 运行全部自动化测试（node:test）
 ## 目录结构
 
 ```
-package.json                 scripts: start / mcp / test；无 dependencies
+package.json                 scripts: start / db:migrate / mcp / test；无 dependencies
 server.mjs                   零依赖服务器（静态白名单、题库 JSON 视图、设置/成绩/游戏进度 JSON API、MIME/缓存头/HEAD）
 index.html                   单页入口（hash 路由：#/、#/race、#/quiz、#/garden、#/bakery、#/detective、#/dressup）
 favicon.svg
@@ -281,12 +292,14 @@ docker-compose.yml           NAS 一键部署编排（题库挂载 ./data）
 .dockerignore
 data/
   jsyGames.db                运行时 SQLite 数据库（git 忽略，首次启动自动生成；含题库/设置/最佳成绩/游戏进度/花卉目录）
-  seed-questions.json        种子题库（只读，167 题，首次建库兜底）
+  seed-questions.json        种子题库（只读，1000 题，version 2，含教材版本，首次建库与迁移兜底）
   seed-flowers.json          种子花卉目录（只读，50 种花，含中英文花语与各阶段贴图路径预留）
 lib/
-  db.mjs                     SQLite 连接、建表、事务、元数据与路径解析（node:sqlite）
+  db.mjs                     SQLite 连接、历史结构兼容、事务、元数据与路径解析（node:sqlite）
+  migration-engine.mjs       脚本校验、升级前快照、事务及迁移历史
+  migrations/               版本化 SQL（结构/数据）
   question-schema.mjs        科目/年级枚举、校验规则、规范化与 ID 生成
-  question-bank.mjs          题库读取、预览、保存、删除、概览、作答权重记录（SQLite 事务）与旧 JSON 迁移
+  question-bank.mjs          题库读取、预览、保存、删除、概览、作答权重记录（SQLite 事务）、旧 JSON 迁移与种子版本迁移
   question-weight.mjs        题目出题权重纯函数（初始 1.0 / 答对 ×0.6 / 答错 ×2 / 0.2–6.0）
   settings-store.mjs         年级/音效设置与「老师点名」最佳成绩（SQLite）
   game-state-store.mjs       四个新玩法的游戏进度读写（game_state 表）
@@ -294,6 +307,9 @@ lib/
 mcp/
   server.mjs                 MCP stdio JSON-RPC 2.0 入口
   tools.mjs                  7 个工具定义、输入 schema 与 handler
+scripts/
+  migrate-questions.mjs      独立题库迁移 CLI（原命令，可能替换题库）
+  db-schema.mjs              数据库迁移 CLI（status / check / apply）
 src/
   app.js                     hash 路由 + 全局设置 + 音效上下文
   core/                      dom / storage / rng / audio / labels / game-state / question-pool / quiz-card / critters 等公共模块

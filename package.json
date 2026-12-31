@@ -6,6 +6,9 @@
   "description": "给孩子的本地 小游戏：森林赛跑、老师点名、魔法花园、魔法甜品屋、小小侦探社、梦幻换装屋；无需安装依赖、离线可玩。",
   "scripts": {
     "start": "node server.mjs",
+    "pack:nas": "node scripts/pack-nas.mjs",
+    "db:migrate": "node scripts/migrate-questions.mjs",
+    "db:schema": "node scripts/db-schema.mjs",
     "mcp": "node mcp/server.mjs",
     "test": "node --test \"tests/*.test.mjs\""
   },

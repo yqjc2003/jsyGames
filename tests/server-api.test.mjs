@@ -33,6 +33,8 @@ async function startServer(t) {
     JSON.stringify({ version: 1, updatedAt: '2026-01-01T00:00:00.000Z', questions: [q(), q({ stem: '7 × 8 = ?', options: ['54', '56', '58', '64'], answer: 1 })] })
   );
 
+  const migrationsDir = path.join(dir, 'migrations');
+  await fs.mkdir(migrationsDir);
   const child = spawn(process.execPath, [SERVER], {
     cwd: ROOT,
     env: {
@@ -40,6 +42,7 @@ async function startServer(t) {
       HOST: '127.0.0.1',
       PORT: '0',
       JSYGAMES_DB: dbPath,
+      JSYGAMES_MIGRATIONS_DIR: migrationsDir,
       JSYGAMES_SEED: seedPath,
       JSYGAMES_BANK: legacyPath
     },

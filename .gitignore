@@ -11,3 +11,10 @@ data/*.db-*
 *.miora
 *.lnk
 data/*.db.bak*
+data/questions.backup-*.json
+/data/questions.json
+/data/seed-questions.sql
+
+# Local deployment archives
+/jsyGames.zip
+/jsyGames-*.zip

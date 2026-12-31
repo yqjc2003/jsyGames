@@ -14,6 +14,7 @@ import {
   getOverview,
   getQuestion,
   listQuestions,
+  migrateQuestionBank,
   previewQuestions,
   readBank,
   recordQuestionResult,
@@ -106,51 +107,42 @@ test('validateQuestion：合法题目通过，各种非法输入被拒绝', () =
   assert.match(partialDup.warnings.join(' '), /重复选项/);
 });
 
-test('种子题库：167 题、全部合法、ID 唯一、三科题量充足且覆盖 1–6 年级', async () => {
+test('种子题库：1000 题（三年级上学期）、全部合法、ID 唯一、含教材版本', async () => {
   const seed = JSON.parse(await fs.readFile(path.join(ROOT, 'data', 'seed-questions.json'), 'utf8'));
-  assert.equal(seed.version, 1);
-  assert.equal(seed.questions.length, 167);
+  assert.equal(seed.version, 2);
+  assert.equal(seed.questions.length, 1000);
 
   const ids = new Set();
   const counts = { chinese: 0, math: 0, english: 0 };
-  const gradeCounts = new Map();
+  const editionCounts = { rjb: 0, sjb: 0, yl: 0 };
 
   for (const [index, question] of seed.questions.entries()) {
     const result = validateQuestion(question);
     assert.equal(result.valid, true, `第 ${index} 题不合法：${result.errors.join('; ')}`);
     assert.equal(result.warnings.length, 0, `第 ${index} 题有警告：${result.warnings.join('; ')}`);
-    assert.match(question.id, /^(chinese|math|english)-g[1-6]-\d{3}$/);
+    assert.match(question.id, /^(chinese|math|english)(-sjb|-yl)?-g3-\d{3}$/);
+    assert.equal(question.grade, 3, `第 ${index} 题应为三年级`);
     assert.equal(ids.has(question.id), false, `ID 重复：${question.id}`);
     ids.add(question.id);
     counts[question.subject] += 1;
-    const key = `${question.subject}-g${question.grade}`;
-    gradeCounts.set(key, (gradeCounts.get(key) ?? 0) + 1);
+    editionCounts[question.edition ?? 'rjb'] += 1;
   }
 
-  assert.deepEqual(counts, { chinese: 55, math: 56, english: 56 });
-  const grade3Expected = { chinese: 47, math: 48, english: 48 };
-  for (const subject of ['chinese', 'math', 'english']) {
-    assert.equal(gradeCounts.get(`${subject}-g3`), grade3Expected[subject], `${subject} 三年级题量`);
-    for (let grade = 1; grade <= 6; grade += 1) {
-      assert.ok(
-        (gradeCounts.get(`${subject}-g${grade}`) ?? 0) >= 1,
-        `${subject} ${grade} 年级至少要有 1 题`
-      );
-    }
-  }
+  assert.deepEqual(counts, { chinese: 200, math: 400, english: 400 });
+  assert.deepEqual(editionCounts, { rjb: 600, sjb: 200, yl: 200 });
 });
 
-test('ensureBank：空库从种子导入 167 题；优先迁入旧版 questions.json；无种子建空库且不重复灌入', async (t) => {
+test('ensureBank：空库从种子导入 1000 题；优先迁入旧版 questions.json；无种子建空库且不重复灌入', async (t) => {
   const seedSource = path.join(ROOT, 'data', 'seed-questions.json');
 
-  // 1) 空数据库 + 种子：导入 167 题
+  // 1) 空数据库 + 种子：导入 1000 题
   const seededTmp = await makeTemp(t);
   const seeded = await ensureBank({
     dbPath: seededTmp.dbPath,
     seedPath: seedSource,
     legacyPath: seededTmp.legacyPath
   });
-  assert.equal(seeded.questions.length, 167);
+  assert.equal(seeded.questions.length, 1000);
   assert.ok(seeded.updatedAt);
   const files = await fs.readdir(seededTmp.dataDir);
   assert.deepEqual(files, ['jsyGames.db'], 'SQLite 数据库文件应已生成');
@@ -290,7 +282,7 @@ test('saveQuestions：自动编号、更新、append 规则、全有或全无与
 
   // 数据库中为 3 题，数据目录只有数据库文件（无遗留临时文件）
   const finalBank = await readBank(opts(tmp));
-  assert.equal(finalBank.version, 1);
+  assert.equal(finalBank.version, 2);
   assert.ok(!Number.isNaN(Date.parse(finalBank.updatedAt)));
   assert.equal(finalBank.questions.length, 3);
   assert.deepEqual(await fs.readdir(tmp.dataDir), ['jsyGames.db']);
@@ -661,4 +653,62 @@ test('教材版本：同科不同版本题目并存，去重与 ID 按版本隔�
     () => saveQuestions([{ subject: 'chinese', edition: 'sjb', grade: 3, stem: '测试', options: ['A', 'B'], answer: 0 }], options),
     (error) => error.code === 'VALIDATION_FAILED'
   );
+});
+
+test('migrateQuestionBank：旧库自动升级到新版种子 1000 题并备份，重复执行幂等；sync 只补缺失', async (t) => {
+  const seedSource = path.join(ROOT, 'data', 'seed-questions.json');
+  const seed = JSON.parse(await fs.readFile(seedSource, 'utf8'));
+  const tmp = await makeTemp(t);
+
+  // 模拟旧库：旧种子题（含非三年级）已初始化，之后部署包更新了种子
+  await fs.writeFile(
+    tmp.seedPath,
+    JSON.stringify({
+      version: 1,
+      updatedAt: '2026-12-28T07:55:40.125Z',
+      questions: [
+        { subject: 'math', grade: 1, stem: '旧版一年级题', options: ['1', '2'], answer: 0, explain: '旧题' },
+        { subject: 'chinese', grade: 3, stem: '旧版三年级题', options: ['A', 'B'], answer: 0, explain: '旧题' }
+      ]
+    })
+  );
+  await ensureBank(opts(tmp));
+  await fs.writeFile(tmp.seedPath, JSON.stringify(seed));
+
+  const first = await migrateQuestionBank({ ...opts(tmp), mode: 'auto' });
+  assert.equal(first.status, 'replaced');
+  assert.equal(first.before, 2);
+  assert.equal(first.after, 1000);
+  assert.ok(first.backupPath && first.backupPath.endsWith('.json'));
+  const backup = JSON.parse(await fs.readFile(first.backupPath, 'utf8'));
+  assert.equal(backup.questions.length, 2);
+  assert.equal((await readBank(opts(tmp))).questions.length, 1000);
+
+  const second = await migrateQuestionBank({ ...opts(tmp), mode: 'auto' });
+  assert.equal(second.status, 'up-to-date');
+  assert.equal(second.after, 1000);
+
+  // sync 模式：只补缺失题，保留用户自定义题
+  const customTmp = await makeTemp(t);
+  await fs.writeFile(
+    customTmp.seedPath,
+    JSON.stringify({ version: 2, updatedAt: '2026-12-29T00:00:00.000Z', questions: seed.questions.slice(0, 2) })
+  );
+  await ensureBank(opts(customTmp));
+  const saved = await saveQuestions(
+    [{ subject: 'math', grade: 3, stem: '用户自定义题', options: ['1', '2'], answer: 0, explain: '自定义' }],
+    opts(customTmp)
+  );
+  assert.equal(saved.added, 1);
+  await fs.writeFile(
+    customTmp.seedPath,
+    JSON.stringify({ version: 2, updatedAt: '2026-12-29T00:00:00.000Z', questions: seed.questions.slice(0, 3) })
+  );
+  const synced = await migrateQuestionBank({ ...opts(customTmp), mode: 'sync' });
+  assert.equal(synced.status, 'synced');
+  assert.equal(synced.before, 3);
+  assert.equal(synced.after, 4);
+  assert.equal(synced.inserted, 1);
+  const bank = await readBank(opts(customTmp));
+  assert.ok(bank.questions.some((question) => question.stem === '用户自定义题'));
 });

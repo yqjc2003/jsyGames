@@ -5,6 +5,8 @@
  * 题库、设置与最佳成绩保存在 SQLite（data/jsyGames.db，可用 JSYGAMES_DB 覆盖）。
  */
 import http from 'node:http';
+import { migrateSql } from './lib/sql-migrations.mjs';
+import { openDb } from './lib/db.mjs';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -436,8 +438,14 @@ async function handleRequest(req, res) {
 const port = parsePort(process.argv.slice(2));
 const host = process.env.HOST || '127.0.0.1';
 
+const initialized = openDb();
+initialized.db.close();
+if (initialized.migration.backupPath) console.log('[jsygames] 结构迁移备份：' + initialized.migration.backupPath);
 await ensureBank();
 await ensureFlowers();
+const migration = migrateSql();
+if (migration.applied.length) console.log('[jsygames] 数据迁移成功：' + migration.applied.join(', '));
+if (migration.backupPath) console.log('[jsygames] 数据迁移备份：' + migration.backupPath);
 
 const server = http.createServer((req, res) => {
   handleRequest(req, res).catch((error) => {
