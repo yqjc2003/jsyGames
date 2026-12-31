@@ -106,6 +106,12 @@ export function mountHome(root, ctx) {
       name: '梦幻换装屋',
       desc: '按主题给小仙女换装，满足穿搭要求走上舞台走秀，解锁新单品。',
       href: '#/dressup'
+    },
+    {
+      index: '07',
+      name: '芽芽岛',
+      desc: '孵出一只像素小伙伴，照顾它、陪它玩，发现不同的成长模样。',
+      href: '#/pet'
     }
   ];
 

@@ -83,6 +83,10 @@ npm test           # 运行全部自动化测试（node:test）
 - 走秀时人物由远及近走向镜头并定格亮相。舞台下方可导出 1440 × 1920 的穿搭 PNG。灵感答题每答对一题加 1 颗星。
 - 换装、解锁、走秀结果实时保存在 `/api/game-state/dressup`，刷新后衣柜、星数与已完成主题全部恢复。
 
+### 芽芽岛
+
+- 同一服务共享一只宠物。首次升级请先从原浏览器和原网址进入，等待“已保存到服务器”。服务器空档时自动导入旧版 `jsyGames.pet.v1`，未孵化的初始蛋不会写入数据库。离线每次最多成长 8 小时。
+
 ## 数据存储（SQLite）
 
 单一数据源：`data/jsyGames.db`（SQLite，使用 Node 内置 `node:sqlite`，零 npm 依赖；默认路径相对仓库根解析，不依赖启动时的工作目录）。同一个数据库文件包含：
@@ -93,11 +97,11 @@ npm test           # 运行全部自动化测试（node:test）
 | `question_stats` | 题目出题权重与作答统计（按题目 `id` 关联：`weight`、`correct_count`、`wrong_count`、`updated_at`；未答过的题默认权重 1.0） |
 | `settings` | 年级、音效与各科教材版本设置（单行） |
 | `quiz_best` | 「老师点名」各科各年级最佳成绩 |
-| `game_state` | 四个玩法游戏（garden / bakery / detective / dressup）各自的进度 JSON（每局一行） |
+| `game_state` | 五个游戏（garden / bakery / detective / dressup / pet）的进度 JSON（每个游戏一行） |
 | `meta` | 版本、更新时间、初始化标记等元数据 |
 
-- Web 端通过 `GET /data/questions.json` 读取题库（由 SQLite 实时生成的只读 JSON 视图，`Cache-Control: no-store`）；MCP 服务通过 `lib/question-bank.mjs` 读写同一数据库；设置、最佳成绩与四个新游戏的进度分别通过 `lib/settings-store.mjs`、`lib/game-state-store.mjs` 读写同一数据库。
-- 游戏进度（`game_state` 表）：`lib/game-state-store.mjs` 只接受 `garden`、`bakery`、`detective`、`dressup` 四个 game id，每个保存一段不超过 1 MiB 的 JSON 状态；前端 `src/core/game-state.js` 先读服务器、失败时回退到 `localStorage`（键 `jsygames.gameState.v1.<gameId>`），每次写入串行 `PUT` 到服务器；读取时用各游戏 `logic.js` 里的 `normalize*State` 修复损坏或被篡改的数据，不会让页面崩。
+- Web 端通过 `GET /data/questions.json` 读取题库（由 SQLite 实时生成的只读 JSON 视图，`Cache-Control: no-store`）；MCP 服务通过 `lib/question-bank.mjs` 读写同一数据库；设置、最佳成绩与五个游戏的进度分别通过 `lib/settings-store.mjs`、`lib/game-state-store.mjs` 读写同一数据库。
+- 游戏进度（`game_state` 表）：`lib/game-state-store.mjs` 只接受 `garden`、`bakery`、`detective`、`dressup` 和 `pet` 五个 game id，每个保存一段不超过 1 MiB 的 JSON 状态；芽芽岛由 `src/views/pet/save.js` 通过 X-Save-Version 检测写入冲突（409），其余游戏由 `src/core/game-state.js` 先读服务器、失败时回退到 `localStorage`（键 `jsygames.gameState.v1.<gameId>`），每次写入串行 `PUT` 到服务器；读取时用各游戏 `logic.js` 里的 `normalize*State` 修复损坏或被篡改的数据，不会让页面崩。
 - 题库 JSON 视图的题目字段（在旧版字段基础上增加只读 `weight`）：
 
 ```json
@@ -303,7 +307,7 @@ lib/
   question-bank.mjs          题库读取、预览、保存、删除、概览、作答权重记录（SQLite 事务）、旧 JSON 迁移与种子版本迁移
   question-weight.mjs        题目出题权重纯函数（初始 1.0 / 答对 ×0.6 / 答错 ×2 / 0.2–6.0）
   settings-store.mjs         年级/音效设置与「老师点名」最佳成绩（SQLite）
-  game-state-store.mjs       四个新玩法的游戏进度读写（game_state 表）
+  game-state-store.mjs       游戏进度读写（game_state 表）
   flower-store.mjs           花卉目录（flowers 表）种子导入与 CRUD，含各阶段贴图路径
 mcp/
   server.mjs                 MCP stdio JSON-RPC 2.0 入口

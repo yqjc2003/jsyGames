@@ -121,6 +121,23 @@ async function startServer(t) {
   return { baseUrl, dbPath };
 }
 
+test('芽芽岛进度落库，旧页面和空白浏览器不能覆盖更新的宠物', async t => {
+  const { baseUrl, dbPath } = await startServer(t);
+  const url = baseUrl + '/api/game-state/pet';
+  const put = (version, coins) => fetch(url, {
+    method:'PUT',
+    headers:{'Content-Type':'application/json','X-Save-Version':version},
+    body:JSON.stringify({hatched:true, coins})
+  });
+  const first = await (await put('new', 10)).json();
+  assert.equal((await put(first.updatedAt, 15)).status, 200);
+  assert.equal((await put('new', 0)).status, 409);
+  assert.equal((await put(first.updatedAt, 5)).status, 409);
+  const saved = await getGameState('pet', {dbPath});
+  assert.deepEqual(saved.state, {hatched:true, coins:15});
+  assert.deepEqual(await (await fetch(url)).json(), saved);
+});
+
 test('HTTP API：/api/game-state/:game 读写 SQLite 并校验输入', async (t) => {
   const { baseUrl } = await startServer(t);
 

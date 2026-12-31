@@ -275,8 +275,11 @@ async function handleApi(req, res, pathname) {
           return;
         }
         try {
-          sendJson(res, 200, await saveGameState(game, body.value));
+          sendJson(res, 200, await saveGameState(game, body.value, {
+            expectedUpdate: game === 'pet' ? req.headers['x-save-version'] : undefined
+          }));
         } catch (error) {
+          if (error.code === 'STALE_SAVE') return sendJson(res, 409, { error: error.message });
           handleStoreError(res, error, 'game-state', '游戏进度保存失败');
         }
         return;
