@@ -262,31 +262,61 @@ export function mountBakery(root,ctx) {
     const bills = [];
     let amount = 0;
     const cash = title('已找 '+fmt(0));
+    cash.setAttribute('aria-live','polite');
+    const stacks = box('change-stacks');
+    const selected = box('change-selection','已选找零 · 点击对应面额撤回一张或一枚',stacks);
+    const undo = btn('撤回上一次',()=>{bills.pop();update()});
+    const reset = btn('清空',()=>{bills.length=0;update()});
     const hint = box('');
     const update = () => {
       amount = bills.reduce((sum,n)=>sum+n,0);
       cash.textContent = '已找 '+fmt(amount);
       hint.textContent = '';
+      undo.disabled = reset.disabled = !bills.length;
+      const counts = new Map();
+      for (const value of bills) counts.set(value,(counts.get(value) ?? 0)+1);
+      stacks.replaceChildren(...Array.from(counts,([value,count])=>{
+        const isCoin = state.hard && value < 100;
+        const yuan = state.hard ? value/100 : value;
+        const label = isCoin ? coinLabel(value) : money(yuan);
+        const remove = () => {
+          bills.splice(bills.lastIndexOf(value),1);
+          update();
+          stacks.querySelector('[data-amount="'+value+'"]')?.focus({preventScroll:true});
+        };
+        const item = isCoin ? coin(value,remove) : note(yuan,remove);
+        item.dataset.amount = value;
+        item.setAttribute('aria-label',label+'，共'+count+(isCoin?'枚，撤回一枚':'张，撤回一张'));
+        item.append(el('span',{class:'change-count'},'×'+count));
+        return item;
+      }));
     };
     const denominations = [1,5,10,20,50,100];
     function add(value) {
       bills.push(value);
       update();
     }
-    function note(n,received=false) {
+    function coinLabel(n) {
+      return n>=10?n/10+'角':n+'分';
+    }
+    function coin(n,click) {
+      return btn(coinLabel(n),click,n>=10?'coin jiao':'coin');
+    }
+    function note(n,click) {
       const face = [box('note-value',money(n)),sprite(denominations.indexOf(n),'friend')];
-      const bill = received ? box('note',face) : btn(face,()=>add(costInUnits(state,n)),'note');
+      const bill = click ? btn(face,click,'note') : box('note',face);
       bill.dataset.value = n;
       return bill;
     }
+    update();
     display(box('panel register',title('魔法收银台'),row(picture(work),box('',order.zh+' × 单价 '+fmt(order.unitPrice),
-      cash),state.hard ? box('payment',fmt(order.paid),note(100,true),'顾客付款 · '+order.paid/10000+' 张') :
-        box('payment','顾客付款',note(order.paid,true))),
+      cash),state.hard ? box('payment',fmt(order.paid),note(100),'顾客付款 · '+order.paid/10000+' 张') :
+        box('payment','顾客付款',note(order.paid))),
       state.hard?'点选纸钞和硬币 · 1 元 = 10 角，1 角 = 10 分':'点击纸钞找零，可重复选择',
-      box('drawer',denominations.filter(n=>state.hard || n<100).map(n=>note(n))),
-      state.hard && box('coin-tray',[50,10,5,2,1].map(n=>
-        btn(n>=10?n/10+'角':n+'分',()=>add(n),n>=10?'coin jiao':'coin'))),hint,
-      row(btn('撤回一张',()=>{bills.pop();update()}),btn('清空',()=>{bills.length=0;update()}),action('确认找零',()=>{
+      box('drawer',denominations.filter(n=>state.hard || n<100).map(n=>note(n,()=>add(costInUnits(state,n))))),
+      state.hard && box('coin-tray',[50,10,5,2,1].map(n=>coin(n,()=>add(n)))),
+      selected,hint,
+      row(undo,reset,action('确认找零',()=>{
         if (amount!==order.change) {
           hint.textContent='总价是 '+order.qty+' × '+fmt(order.unitPrice)+' = '+fmt(order.total)+'，'+(amount>order.change?'找多了':'还不够')+'，再试一次吧';
           return;

@@ -170,3 +170,36 @@
   .sugar.advanced .register {padding:10px}
   .sugar.advanced .register h2 {font-size:18px}
 }
+
+.sugar .change-selection {
+  margin:14px auto;
+  padding:9px 12px;
+  border:1px dashed #c997b1;
+  border-radius:18px;
+  background:#fff0e6;
+  font-size:14px;
+}
+.sugar .change-stacks {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:center;
+  gap:15px 20px;
+  min-height:66px;
+  padding:12px 6px 5px;
+}
+.sugar .change-stacks:empty::before {content:'还没有选择面额';color:#865977}
+.sugar .change-stacks .note {width:105px;padding:0 5px}
+.sugar .change-stacks .coin {position:relative;width:48px}
+.sugar .change-count {
+  position:absolute;
+  right:-10px;
+  top:-10px;
+  padding:0 6px;
+  border-radius:16px;
+  background:#753979;
+  color:white;
+  font:bold 14px/21px system-ui;
+  box-shadow:0 0 0 2px white;
+}
+.sugar .change-stacks .coin .change-count {right:-15px;top:-13px}
