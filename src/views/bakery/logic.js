@@ -4,10 +4,30 @@
  */
 import { DESSERTS, INITIAL_UNLOCKED, NUMBER_WORDS, getDessert } from './menu.js';
 import { randInt, shuffle } from '../../core/rng.js';
+import { studio, costInUnits } from './studio.js';
+
+// 普通版延续旧档的元单位，高难度版的所有金额均为整数分。
+export function money(value, hard = false) {
+  if (!hard) return '￥' + value + '元';
+  const yuan = Math.floor(value / 100);
+  const jiao = Math.floor(value / 10) % 10;
+  const fen = value % 10;
+  return `￥${yuan}元` + (jiao || fen ? `${jiao}角` : '') + (fen ? `${fen}分` : '');
+}
+
+export function loadModes(raw) {
+  return {
+    normal: normalizeBakeryState(raw?.normal ?? raw),
+    advanced: { ...normalizeBakeryState(raw?.advanced), hard: true },
+    selected: raw?.selected === 'advanced' ? 'advanced' : 'normal'
+  };
+}
+
+export function saveModes({normal, advanced, selected}) {
+  return { ...normal, advanced, selected };
+}
 
 export const SHIFT_TARGET = 5;
-export const TIP_COINS = 2;
-export const WRONG_SERVE_COINS = 1;
 export const MIN_QTY = 2;
 export const MAX_QTY = 4;
 export const PAID_OPTIONS = [10, 20, 50, 100];
@@ -18,7 +38,8 @@ function toCount(value, fallback = 0) {
 
 export function createBakeryState() {
   return {
-    version: 1,
+    version: 2,
+    ...studio(),
     coins: 0,
     unlocked: INITIAL_UNLOCKED.slice(),
     sold: {},
@@ -59,25 +80,29 @@ export function normalizeBakeryState(raw) {
     base.stats.correct = Math.min(base.stats.answered, toCount(raw.stats.correct, 0));
   }
 
-  return base;
+  return { ...base, ...studio(raw) };
 }
 
 /**
  * 生成一位顾客的订单：1 种甜品、数量 2–4 个（练乘法）、付整钱找零。
  */
 export function createOrder(options = {}) {
-  const { unlocked, rng = Math.random } = options;
+  const { unlocked, hard = false, rng = Math.random } = options;
   const unlockedList = Array.isArray(unlocked) ? unlocked : INITIAL_UNLOCKED;
   let pool = unlockedList.map(getDessert).filter(Boolean);
   if (pool.length === 0) pool = INITIAL_UNLOCKED.map(getDessert);
 
   const dessert = pool[randInt(rng, 0, pool.length - 1)];
   const qty = randInt(rng, MIN_QTY, MAX_QTY);
-  const unitPrice = dessert.price;
+  const unitPrice = hard ? dessert.hardPriceFen : dessert.price;
   const total = unitPrice * qty;
   const paidCandidates = PAID_OPTIONS.filter((value) => value > total);
   let paid;
-  if (paidCandidates.length === 0) {
+  if (hard) {
+    // 尽量留出至少一张百元钞的找零空间，付款不超过千元。
+    const hundreds = Math.min(10, Math.ceil(total / 10000) + 1);
+    paid = randInt(rng, hundreds, 10) * 10000;
+  } else if (paidCandidates.length === 0) {
     paid = PAID_OPTIONS[PAID_OPTIONS.length - 1];
   } else if (rng() < 0.6) {
     paid = paidCandidates[0];
@@ -90,6 +115,7 @@ export function createOrder(options = {}) {
   const zh = `${qty} 个${dessert.zh}`;
 
   return {
+    hard,
     dessertId: dessert.id,
     dessert,
     qty,
@@ -138,15 +164,16 @@ export function buildCheckoutQuestion(order, rng = Math.random) {
 
   const values = shuffle([change, ...distractors], rng);
   const answer = values.indexOf(change);
-  const stem = `客人点了 ${qty} 个${zhName}，每个 ${unitPrice} 元，一共付了 ${paid} 元。应找回多少元？`;
-  const explain = `先算总价：${qty} × ${unitPrice} = ${total}（元）；再算找零：${paid} − ${total} = ${change}（元）。`;
+  const fmt = value => money(value, order.hard);
+  const stem = `客人点了 ${qty} 个${zhName}，每个 ${fmt(unitPrice)}，一共付了 ${fmt(paid)}。应找回多少钱？`;
+  const explain = `先算总价：${qty} × ${fmt(unitPrice)} = ${fmt(total)}；再算找零：${fmt(paid)} − ${fmt(total)} = ${fmt(change)}。`;
 
   return {
     stem,
-    options: values.map((value) => `${value} 元`),
+    options: values.map((value) => `${fmt(value)}`),
     values,
     answer,
-    correctText: `${change} 元`,
+    correctText: `${fmt(change)}`,
     change,
     total,
     paid,
@@ -155,45 +182,36 @@ export function buildCheckoutQuestion(order, rng = Math.random) {
 }
 
 /**
- * 用金币解锁一款新甜品。
+ * 用余额解锁一款新甜品。
  */
 export function unlockDessert(state, dessertId) {
   const dessert = getDessert(dessertId);
   if (!dessert) return { ok: false, reason: 'unknown', message: '没有这款甜品哦' };
   if (state.unlocked.includes(dessertId)) return { ok: false, reason: 'owned', message: '这款甜品已经在柜子里啦' };
-  if (state.coins < dessert.unlockCost) {
+  const cost = costInUnits(state, dessert.unlockCost);
+  if (state.coins < cost) {
     return {
       ok: false,
       reason: 'no-coins',
-      message: `还差 ${dessert.unlockCost - state.coins} 枚金币，多招待几位客人吧`,
-      shortfall: dessert.unlockCost - state.coins
+      message: `还差 ${money(cost - state.coins, state.hard)}，多招待几位客人吧`,
+      shortfall: cost - state.coins
     };
   }
-  state.coins -= dessert.unlockCost;
+  state.coins -= cost;
   state.unlocked.push(dessertId);
   state.unlocked = DESSERTS.filter((item) => state.unlocked.includes(item.id)).map((item) => item.id);
   return { ok: true, reason: null, message: '', dessert };
 }
 
-/**
- * 烘焙答题：记录答题统计，答对得到小费。
- */
 export function recordBakeAnswer(state, correct) {
   state.stats.answered += 1;
-  if (!correct) return { tip: 0 };
-  state.stats.correct += 1;
-  return { tip: TIP_COINS };
+  if (correct) state.stats.correct += 1;
 }
 
-/**
- * 一位顾客的服务结算：收银答对得全款，答错得 1 枚辛苦币；小费另计；销量 +1。
- */
-export function recordOrder(state, order, { changeCorrect, tip = 0 }) {
-  const earned = changeCorrect ? order.total : WRONG_SERVE_COINS;
-  const safeTip = Math.max(0, Math.floor(tip));
-  state.coins += earned + safeTip;
+// 仅在找零正确后结算，保留旧存档的 coins 字段。
+export function recordOrder(state, order) {
+  state.coins += order.total;
   state.sold[order.dessertId] = (state.sold[order.dessertId] ?? 0) + 1;
-  return { earned, tip: safeTip, totalGain: earned + safeTip };
 }
 
 export function createShift() {
@@ -201,8 +219,6 @@ export function createShift() {
     target: SHIFT_TARGET,
     served: 0,
     revenue: 0,
-    earned: 0,
-    tips: 0,
     correct: 0,
     answered: 0
   };

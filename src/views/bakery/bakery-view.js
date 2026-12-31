@@ -1,646 +1,320 @@
-/**
- * 魔法甜品屋（#/bakery）：
- * 读英文订单 → 从甜品柜选出正确甜品 → 烘焙答题（语文/数学/英语轮换，答对得小费）→ 收银找零（乘法 + 减法）。
- * 金币可解锁新甜品；每 5 位顾客结算一次，记录最佳营业额。进度存入 /api/game-state/bakery。
- */
-import { clear, el } from '../../core/dom.js';
-import { SUBJECT_NAMES } from '../../core/labels.js';
+import { el } from '../../core/dom.js';
 import { createQuizCard } from '../../core/quiz-card.js';
 import { createQuestionDeck, loadQuestionBank, reportQuestionResult } from '../../core/question-pool.js';
 import { loadGameState, saveGameState } from '../../core/game-state.js';
 import { DESSERTS, getDessert } from './menu.js';
-import {
-  SHIFT_TARGET,
-  TIP_COINS,
-  buildCheckoutQuestion,
-  createBakeryState,
-  createOrder,
-  createShift,
-  finishShift,
-  normalizeBakeryState,
-  recordBakeAnswer,
-  recordOrder,
-  unlockDessert
-} from './logic.js';
-import { renderCustomer as drawCustomerPortrait, renderDessertThumb } from './scene.js';
+import { createOrder, createShift, finishShift, money, loadModes, saveModes, recordBakeAnswer, recordOrder, unlockDessert } from './logic.js';
+import { friends, charms, spells, styles, costs, costInUnits, ranks, sales, level, furnish, collect } from './studio.js';
 
-const GAME_ID = 'bakery';
+const box = (cls,...kids) => el('div',{class:cls},...kids);
+const row = (...kids) => box('row',...kids);
+const btn = (label,onclick,cls='') => el('button',{type:'button',class:cls,onclick},label);
+const action = (label,fn) => btn(label,fn,'primary');
+const sprite = (i,type='food') => el('span',{class:'sprite '+type,style:{
+  backgroundPosition: (i%3)*50+'% '+Math.floor(i/3)*100+'%'
+}});
+const title = text => el('h2',{},text);
+const heart = n => '♥'.repeat(n)+'♡'.repeat(5-n);
+const picture = work => {
+  const cake = sprite(DESSERTS.indexOf(getDessert(work.id)));
+  for (const d of work.dots) cake.append(el('span',{style:{
+    left:d.x+'%',top:d.y+'%',fontSize:d.size+'cqw',transform:'translate(-50%,-50%) rotate('+d.angle+'deg)'
+  }},d.icon));
+  return cake;
+};
 
-const CUSTOMERS = [
-  { kind: 'bunny', name: '小兔', accent: '#ffb3cf' },
-  { kind: 'bear', name: '小熊', accent: '#8fd3ff' },
-  { kind: 'cat', name: '小花猫', accent: '#ffd166' },
-  { kind: 'fox', name: '小狐狸', accent: '#ffd166' },
-  { kind: 'panda', name: '小熊猫', accent: '#7ed6a5' },
-  { kind: 'chick', name: '小鸡', accent: '#ff8fb3' }
-];
-
-export function mountBakery(root, ctx) {
-  let destroyed = false;
-  let ready = false;
-  let state = createBakeryState();
-  let deck = null;
-  let bankError = null;
-
-  let phase = 'idle'; // idle | order | bake | checkout | summary
-  let order = null;
-  let customer = CUSTOMERS[0];
-  let shift = createShift();
-  let checkoutQuestion = null;
-  let checkoutAnswered = false;
-  let lastBakeCorrect = false;
-  let selectedDessertId = null;
-  let summaryData = null;
-
-  let toastTimer = null;
-  let busyTimer = null;
-  const shakeTimers = new Map();
-
-  const quizCard = createQuizCard({ audio: ctx.audio });
-
-  /* ------------------------------------------------------------------ */
-  /* 顶栏与框架                                                          */
-  /* ------------------------------------------------------------------ */
-
-  const soundText = el('span', {}, ctx.settings.sound ? '音效 开' : '音效 关');
-  const soundButton = el(
-    'button',
-    {
-      type: 'button',
-      class: 'sound-toggle',
-      'aria-pressed': String(ctx.settings.sound),
-      'aria-label': '开关音效',
-      onclick: () => {
-        const next = !ctx.settings.sound;
-        ctx.updateSettings({ sound: next });
-        if (next) ctx.audio.play('click');
-        soundButton.setAttribute('aria-pressed', String(ctx.settings.sound));
-        soundText.textContent = ctx.settings.sound ? '音效 开' : '音效 关';
-      }
-    },
-    el('span', { class: 'sound-dot', 'aria-hidden': 'true' }),
-    soundText
-  );
-
-  const topbar = el(
-    'header',
-    { class: 'topbar topbar--wide topbar--compact bakery-topbar' },
-    el('a', { class: 'back-link', href: '#/' }, '← 返回首页'),
-    el('span', { class: 'topbar-center' }, '魔法甜品屋'),
-    el('div', { class: 'topbar-right' }, soundButton)
-  );
-
-  const coinsEl = el('b', {}, '0');
-  const bestEl = el('b', {}, '0');
-
-  /* ------------------------------------------------------------------ */
-  /* 店铺场景                                                            */
-  /* ------------------------------------------------------------------ */
-
-  const customerCanvas = el('canvas', {
-    class: 'customer-canvas',
-    role: 'img',
-    'aria-label': '甜品店顾客'
-  });
-  const customerNameEl = el('span', { class: 'customer-name' }, '');
-  const customerBox = el('div', { class: 'customer-box' }, customerCanvas, customerNameEl);
-
-  const stepChips = ['order', 'bake', 'checkout'].map((step, index) =>
-    el(
-      'li',
-      { class: 'step-chip', dataset: { step } },
-      el('span', { class: 'step-num' }, String(index + 1)),
-      el('span', {}, ['读订单', '烘焙', '收银'][index])
-    )
-  );
-  const stepTrack = el('ol', { class: 'step-track', 'aria-label': '服务步骤' }, stepChips);
-
-  // 订单卡
-  const orderEnEl = el('p', { class: 'order-en' }, '');
-  const orderZhEl = el('p', { class: 'order-feedback', hidden: true }, '');
-  const orderCard = el(
-    'div',
-    { class: 'service-card order-card' },
-    el('span', { class: 'step-pill' }, '第 1 步 · 读懂订单'),
-    orderEnEl,
-    el('p', { class: 'order-hint' }, '从甜品柜里选出客人说的那一款吧～'),
-    orderZhEl
-  );
-
-  // 烘焙卡
-  const bakeCard = el(
-    'div',
-    { class: 'service-card bake-card', hidden: true },
-    el('span', { class: 'step-pill step-pill--bake' }, '第 2 步 · 烘焙'),
-    el('p', { class: 'bake-text' }, '🧁 正在烘焙……答对题目就能完美出炉！')
-  );
-
-  // 收银卡
-  const checkoutStemEl = el('h3', { class: 'checkout-stem' }, '');
-  const checkoutOptionsEl = el('div', { class: 'checkout-options', role: 'group', 'aria-label': '收银选项' });
-  const checkoutVerdictEl = el('p', { class: 'checkout-verdict' }, '');
-  const checkoutAnswerEl = el('p', { class: 'checkout-answer' }, '');
-  const checkoutExplainEl = el('p', { class: 'checkout-explain' }, '');
-  const checkoutNextButton = el('button', { type: 'button', class: 'btn btn-primary checkout-next' }, '下一位顾客 →');
-  const checkoutFeedbackEl = el(
-    'div',
-    { class: 'checkout-feedback', hidden: true, 'aria-live': 'polite' },
-    checkoutVerdictEl,
-    checkoutAnswerEl,
-    checkoutExplainEl,
-    el('div', { class: 'checkout-feedback-actions' }, checkoutNextButton)
-  );
-  const checkoutCard = el(
-    'div',
-    { class: 'service-card checkout-card', hidden: true },
-    el('span', { class: 'step-pill step-pill--pay' }, '第 3 步 · 收银找零'),
-    checkoutStemEl,
-    checkoutOptionsEl,
-    checkoutFeedbackEl
-  );
-
-  // 待机卡
-  const startShiftButton = el(
-    'button',
-    {
-      type: 'button',
-      class: 'btn btn-accent bakery-start-btn',
-      onclick: () => {
-        ctx.audio.unlock();
-        ctx.audio.play('click');
-        startNewShift();
-      }
-    },
-    '开始营业'
-  );
-  const idleCard = el(
-    'div',
-    { class: 'service-card idle-card' },
-    el('span', { class: 'step-pill' }, '准备开店'),
-    el('p', { class: 'idle-title' }, '系好围裙，把甜品摆上柜吧！'),
-    el(
-      'p',
-      { class: 'idle-text' },
-      `每位客人 3 步：读懂英文订单 → 答一道烘焙题 → 收银找零。每轮招待 ${SHIFT_TARGET} 位客人，赚到的金币可以解锁新甜品。`
-    ),
-    startShiftButton
-  );
-
-  // 小结卡
-  const summaryCard = el('div', { class: 'service-card summary-card', hidden: true });
-
-  const servicePanel = el(
-    'div',
-    { class: 'service-panel', 'aria-live': 'polite' },
-    idleCard,
-    orderCard,
-    bakeCard,
-    checkoutCard,
-    summaryCard
-  );
-
-  const shopScene = el(
-    'section',
-    { class: 'shop-scene', 'aria-label': '甜品店柜台' },
-    el('div', { class: 'shop-awning', 'aria-hidden': 'true' }),
-    stepTrack,
-    el('div', { class: 'shop-counter' }, customerBox, servicePanel),
-    el('div', { class: 'shop-counter-front', 'aria-hidden': 'true' })
-  );
-
-  /* ------------------------------------------------------------------ */
-  /* 甜品柜                                                              */
-  /* ------------------------------------------------------------------ */
-
-  const shelfCards = new Map();
-  const shelfGrid = el('div', { class: 'shelf-grid' });
-
-  for (const dessert of DESSERTS) {
-    const thumb = el('canvas', { class: 'dessert-thumb', 'aria-hidden': 'true' });
-    renderDessertThumb(thumb, dessert.id, 88);
-    const metaEl = el('span', { class: 'dessert-meta' }, '');
-    const checkEl = el('span', { class: 'dessert-check', 'aria-hidden': 'true' }, '✓');
-    const lockEl = el('span', { class: 'dessert-lock', 'aria-hidden': 'true' }, '🔒');
-    const button = el(
-      'button',
-      {
-        type: 'button',
-        class: 'dessert-card',
-        dataset: { dessert: dessert.id },
-        onclick: () => handleDessertClick(dessert.id)
-      },
-      el('span', { class: 'dessert-thumb-wrap' }, thumb, checkEl, lockEl),
-      el('span', { class: 'dessert-en' }, dessert.en),
-      metaEl
-    );
-    shelfCards.set(dessert.id, { button, metaEl, dessert });
-    shelfGrid.appendChild(button);
+export function mountBakery(root,ctx) {
+  const shop = box('sugar'), bar = box('bar'), stage = box('stage'), toast = box('notice');
+  const modal = el('dialog',{'aria-label':'甜品屋手册'});
+  toast.setAttribute('role','status');
+  shop.append(bar,stage,modal,toast);
+  root.replaceChildren(shop);
+  const quiz = createQuizCard({audio:ctx.audio});
+  let modes, state, deck, order, guest, work, timer, destroyed, shift = createShift();
+  const save = () => saveGameState('bakery',saveModes(modes));
+  const fmt = value => money(value,state.hard);
+  const price = yuan => fmt(costInUnits(state,yuan));
+  function switchMode(key) {
+    modes.selected = key;
+    state = modes[key];
+    save();
+    lobby();
   }
-
-  const shelfHintEl = el('p', { class: 'shelf-hint' }, '看英文选甜品 · 答对烘焙题 +2 小费 · 金币解锁新甜品');
-  const shelfPanel = el(
-    'aside',
-    { class: 'shelf-panel', 'aria-label': '甜品柜' },
-    el(
-      'div',
-      { class: 'shelf-head' },
-      el('h2', { class: 'shelf-title' }, '甜品柜'),
-      shelfHintEl
-    ),
-    shelfGrid
-  );
-
-  const toastEl = el('div', { class: 'bakery-toast', role: 'status', 'aria-live': 'polite', hidden: true }, '');
-
-  const main = el(
-    'main',
-    { class: 'bakery-main' },
-    el(
-      'div',
-      { class: 'bakery-hud' },
-      el(
-        'div',
-        { class: 'bakery-intro' },
-        el('h1', { class: 'bakery-heading' }, '魔法甜品屋'),
-        el('p', { class: 'bakery-sub' }, '读懂英文订单，答对烘焙题，再算对找零，把甜甜的小店经营得红红火火。')
-      ),
-      el(
-        'div',
-        { class: 'bakery-resources' },
-        el('span', { class: 'bakery-chip bakery-chip--coin' }, el('span', { 'aria-hidden': 'true' }, '🪙'), '金币', coinsEl),
-        el('span', { class: 'bakery-chip bakery-chip--best' }, el('span', { 'aria-hidden': 'true' }, '🏆'), '最佳营业额', bestEl)
-      )
-    ),
-    el('div', { class: 'bakery-layout' }, shopScene, shelfPanel),
-    toastEl
-  );
-
-  clear(root);
-  root.append(topbar, main);
-
-  /* ------------------------------------------------------------------ */
-  /* 提示与 HUD                                                          */
-  /* ------------------------------------------------------------------ */
-
-  function showToast(text, duration = 2600) {
-    toastEl.textContent = text;
-    toastEl.hidden = false;
-    toastEl.classList.remove('is-pop');
-    void toastEl.offsetWidth;
-    toastEl.classList.add('is-pop');
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      toastEl.hidden = true;
-      toastTimer = null;
-    }, duration);
+  function tell(message) {
+    clearTimeout(timer);
+    toast.textContent = message;
+    (modal.open ? modal : shop).append(toast);
+    timer = setTimeout(()=>toast.textContent='',3000);
   }
-
-  function updateHud() {
-    coinsEl.textContent = String(state.coins);
-    bestEl.textContent = String(state.bestRevenue);
+  function header() {
+    shop.classList.toggle('advanced',!!state.hard);
+    shop.dataset.cloth = state.decor[0];
+    shop.dataset.sky = state.decor[1] || (state.shifts % 2 ? 'day' : 'night');
+    bar.dataset.lamp = state.decor[2] ? styles[2][state.decor[2]].split(' ')[0] : '';
+    bar.replaceChildren(el('a',{href:'#/','aria-label':'返回首页'},'←'),
+      box('brand','魔法甜品屋',el('small',{},(state.hard?'高难度版 · ':'普通版 · ')+'Lv.'+level(state)+' · '+ranks[level(state)-1])),
+      box('balance',fmt(state.coins)),
+      btn('装修',()=>book(0)),btn('图鉴',()=>book(1)),btn('好友',()=>book(2)),btn('作品',()=>book(3)),
+      btn(ctx.settings.sound?'🔊':'🔇',()=>{ctx.updateSettings({sound:!ctx.settings.sound});header()}));
   }
-
-  function persist() {
-    saveGameState(GAME_ID, state);
-  }
-
-  /* ------------------------------------------------------------------ */
-  /* 渲染                                                                */
-  /* ------------------------------------------------------------------ */
-
-  function refreshShelf() {
-    for (const [id, entry] of shelfCards) {
-      const { button, metaEl, dessert } = entry;
-      const owned = state.unlocked.includes(id);
-      const selected = selectedDessertId === id;
-      const canPick = phase === 'order';
-      button.classList.toggle('is-locked', !owned);
-      button.classList.toggle('is-affordable', !owned && state.coins >= dessert.unlockCost);
-      button.classList.toggle('is-selected', owned && selected);
-      button.classList.toggle('is-muted', owned && !canPick && !selected);
-      button.setAttribute('aria-pressed', String(owned && selected));
-      if (owned) {
-        metaEl.textContent = `¥${dessert.price} / 个`;
-        button.setAttribute('aria-label', `${dessert.en}，每个 ${dessert.price} 元${selected ? '，已选中' : ''}`);
-      } else {
-        metaEl.textContent = `${dessert.unlockCost} 金币解锁`;
-        button.setAttribute('aria-label', `${dessert.en}，未解锁，需要 ${dessert.unlockCost} 金币解锁`);
-      }
-    }
-  }
-
-  function setPhase(next) {
-    phase = next;
-    orderCard.hidden = !(next === 'order' || next === 'bake');
-    bakeCard.hidden = next !== 'bake';
-    checkoutCard.hidden = next !== 'checkout';
-    idleCard.hidden = next !== 'idle';
-    summaryCard.hidden = next !== 'summary';
-    const activeIndex = next === 'order' ? 0 : next === 'bake' ? 1 : next === 'checkout' ? 2 : -1;
-    stepChips.forEach((chip, index) => {
-      chip.classList.toggle('is-active', index === activeIndex);
-      chip.classList.toggle('is-done', activeIndex >= 0 && index < activeIndex);
-    });
-    stepTrack.hidden = next === 'idle' || next === 'summary';
-    refreshShelf();
-  }
-
-  function renderCustomer() {
-    drawCustomerPortrait(customerCanvas, customer.kind, customer.accent);
-    customerNameEl.textContent = `${customer.name}客人`;
-  }
-
-  function renderCheckout() {
-    checkoutStemEl.textContent = checkoutQuestion.stem;
-    checkoutFeedbackEl.hidden = true;
-    checkoutOptionsEl.hidden = false;
-    checkoutOptionsEl.replaceChildren();
-    checkoutOptionsEl.classList.remove('is-answered');
-    checkoutQuestion.options.forEach((text, index) => {
-      const button = el(
-        'button',
-        {
-          type: 'button',
-          class: 'checkout-option',
-          dataset: { index: String(index) },
-          onclick: () => answerCheckout(index)
-        },
-        el('span', { class: 'checkout-letter', 'aria-hidden': 'true' }, String.fromCharCode(65 + index)),
-        el('span', { class: 'checkout-option-text' }, text),
-        el('span', { class: 'checkout-mark', 'aria-hidden': 'true' }, '')
-      );
-      checkoutOptionsEl.appendChild(button);
-    });
-  }
-
-  function answerCheckout(index) {
-    if (phase !== 'checkout' || checkoutAnswered) return;
-    checkoutAnswered = true;
-    const buttons = Array.from(checkoutOptionsEl.querySelectorAll('.checkout-option'));
-    const correct = index === checkoutQuestion.answer;
-
-    buttons.forEach((button, buttonIndex) => {
-      button.disabled = true;
-      button.classList.toggle('is-correct', buttonIndex === checkoutQuestion.answer);
-      button.classList.toggle('is-wrong', buttonIndex === index && !correct);
-      button.classList.toggle('is-dim', buttonIndex !== checkoutQuestion.answer && buttonIndex !== index);
-      const mark = button.querySelector('.checkout-mark');
-      if (mark) {
-        if (buttonIndex === checkoutQuestion.answer) mark.textContent = '✓';
-        else if (buttonIndex === index) mark.textContent = '✕';
-      }
-    });
-
-    const tip = lastBakeCorrect ? TIP_COINS : 0;
-    const result = recordOrder(state, order, { changeCorrect: correct, tip });
-    shift.served += 1;
-    shift.revenue += result.totalGain;
-    shift.earned += result.earned;
-    shift.tips += result.tip;
-    persist();
-    updateHud();
-    refreshShelf();
-    ctx.audio.play(correct ? 'coin' : 'wrong');
-
-    checkoutVerdictEl.textContent = correct
-      ? `找零正确！收入 ${result.earned} 金币${result.tip > 0 ? `，还有 ${result.tip} 枚小费` : ''}`
-      : `差一点～ 这次只收到 ${result.earned} 枚辛苦币${result.tip > 0 ? `，小费 ${result.tip} 枚` : ''}`;
-    checkoutAnswerEl.textContent = `正确答案：${checkoutQuestion.correctText}`;
-    checkoutExplainEl.textContent = checkoutQuestion.explain;
-    checkoutNextButton.textContent = shift.served >= shift.target ? '看本轮小结 →' : '下一位顾客 →';
-    checkoutCard.classList.toggle('is-correct', correct);
-    checkoutCard.classList.toggle('is-wrong', !correct);
-    checkoutFeedbackEl.hidden = false;
-  }
-
-  function renderSummary() {
-    const { revenue, tips, correct, answered, isNewBest, best } = summaryData;
-    summaryCard.classList.remove('is-correct', 'is-wrong');
-    summaryCard.replaceChildren(
-      el('span', { class: 'step-pill step-pill--done' }, '本轮营业结束'),
-      el('p', { class: 'summary-title' }, '🎉 辛苦啦！小店今天很热闹'),
-      el(
-        'div',
-        { class: 'summary-grid' },
-        el('div', { class: 'summary-cell' }, el('span', {}, '招待客人'), el('b', {}, `${SHIFT_TARGET} 位`)),
-        el('div', { class: 'summary-cell' }, el('span', {}, '本轮营业额'), el('b', {}, `${revenue} 金币`)),
-        el('div', { class: 'summary-cell' }, el('span', {}, '其中小费'), el('b', {}, `${tips} 金币`)),
-        el('div', { class: 'summary-cell' }, el('span', {}, '答题正确'), el('b', {}, `${correct}/${answered}`))
-      ),
-      el(
-        'p',
-        { class: 'summary-best' },
-        isNewBest && revenue > 0 ? `🏆 新纪录！最佳营业额刷新为 ${best} 金币` : `最佳营业额：${best} 金币`,
-        state.coins >= 0 ? ` · 现在有 ${state.coins} 枚金币，可以去甜品柜解锁新甜品` : ''
-      ),
-      el(
-        'div',
-        { class: 'summary-actions' },
-        el(
-          'button',
-          {
-            type: 'button',
-            class: 'btn btn-accent',
-            onclick: () => {
-              ctx.audio.play('click');
-              startNewShift();
-            }
-          },
-          '继续营业'
-        )
-      )
-    );
-  }
-
-  /* ------------------------------------------------------------------ */
-  /* 流程                                                                */
-  /* ------------------------------------------------------------------ */
-
-  function startNewShift() {
-    if (!ready) return;
-    shift = createShift();
-    summaryData = null;
-    nextCustomer();
-  }
-
-  function nextCustomer() {
-    order = createOrder({ unlocked: state.unlocked });
-    const previousKind = customer.kind;
-    const candidates = CUSTOMERS.filter((item) => item.kind !== previousKind || CUSTOMERS.length === 1);
-    customer = candidates[Math.floor(Math.random() * candidates.length)] ?? CUSTOMERS[0];
-    selectedDessertId = null;
-    checkoutQuestion = null;
-    checkoutAnswered = false;
-    lastBakeCorrect = false;
-    orderZhEl.hidden = true;
-    orderZhEl.textContent = '';
-    orderEnEl.textContent = order.english;
-    checkoutCard.classList.remove('is-correct', 'is-wrong');
-    renderCustomer();
-    setPhase('order');
-  }
-
-  function handleDessertClick(dessertId) {
-    if (!ready) return;
-    ctx.audio.unlock();
-    const dessert = getDessert(dessertId);
-    if (!dessert) return;
-
-    if (!state.unlocked.includes(dessertId)) {
-      const res = unlockDessert(state, dessertId);
-      if (!res.ok) {
-        ctx.audio.play('wrong');
-        showToast(res.message);
-        return;
-      }
-      ctx.audio.play('unlock');
-      persist();
-      updateHud();
-      refreshShelf();
-      showToast(`🎉 解锁了 ${dessert.en}（${dessert.zh}）！以后客人可能会点它哦`, 3200);
-      return;
-    }
-
-    if (phase !== 'order') return;
-
-    if (dessertId !== order.dessertId) {
-      ctx.audio.play('wrong');
-      const entry = shelfCards.get(dessertId);
-      if (entry) {
-        entry.button.classList.remove('is-shaking');
-        void entry.button.offsetWidth;
-        entry.button.classList.add('is-shaking');
-        if (shakeTimers.has(dessertId)) clearTimeout(shakeTimers.get(dessertId));
-        shakeTimers.set(
-          dessertId,
-          setTimeout(() => {
-            entry.button.classList.remove('is-shaking');
-            shakeTimers.delete(dessertId);
-          }, 420)
-        );
-      }
-      showToast('不是这一款哦～ 再读一遍订单，找一找一样的英文单词');
-      return;
-    }
-
-    selectedDessertId = dessertId;
-    ctx.audio.play('pop');
-    orderZhEl.hidden = false;
-    orderZhEl.textContent = `✓ ${order.english.replace(', please!', '')} = ${order.zh}`;
-    refreshShelf();
-    setPhase('bake');
-    if (busyTimer) clearTimeout(busyTimer);
-    busyTimer = setTimeout(() => {
-      busyTimer = null;
-      openBakeQuiz();
-    }, 680);
-  }
-
-  function openBakeQuiz() {
-    if (destroyed) return;
-    const question = deck?.next() ?? null;
-    if (!question) {
-      lastBakeCorrect = false;
-      showToast(bankError ? '题库没读出来，这次烘焙先跳过～' : '题库里暂时没有题目，先跳过烘焙');
-      goCheckout();
-      return;
-    }
-    const subjectName = SUBJECT_NAMES[question.subject] ?? '小';
-    quizCard.open({
-      question,
-      kicker: '烘焙时间',
-      lead: `为「${order.dessert.zh}」完成烘焙：答对这道${subjectName}题，完美出炉还能多拿 ${TIP_COINS} 枚小费！`,
-      dismissible: false,
-      continueLabel: '出炉啦',
-      onDone: (result) => {
-        if (destroyed) return;
-        reportQuestionResult(question, result.correct);
-        lastBakeCorrect = result.correct;
-        const { tip } = recordBakeAnswer(state, result.correct);
-        shift.correct += result.correct ? 1 : 0;
-        shift.answered += 1;
-        persist();
-        updateHud();
-        if (!result.correct) showToast('没关系，蛋糕照样出炉～ 只是这次没有小费');
-        goCheckout();
-      }
-    });
-  }
-
-  function goCheckout() {
-    if (destroyed) return;
-    checkoutQuestion = buildCheckoutQuestion(order);
-    checkoutAnswered = false;
-    renderCheckout();
-    setPhase('checkout');
-  }
-
-  checkoutNextButton.addEventListener('click', () => {
-    if (destroyed) return;
-    ctx.audio.play('click');
-    if (shift.served >= shift.target) {
-      const result = finishShift(state, shift);
-      persist();
-      updateHud();
-      summaryData = { ...shift, ...result };
-      renderSummary();
-      setPhase('summary');
-      ctx.audio.play('finish');
+  function book(tab) {
+    const tabs = ['店铺装修','甜品图鉴','好友手册','作品集'];
+    const page = box('pages');
+    modal.replaceChildren(row(tabs.map((s,i)=>btn(s,()=>book(i),tab===i?'primary':'')),btn('关闭',()=>modal.close())),page);
+    if (!modal.open) modal.showModal();
+    if (tab===0) {
+      page.append(title(fmt(state.coins)+'  ·  '+ranks[level(state)-1]),
+        box('',level(state)<6?'再完成 '+(5-sales(state)%5)+' 单升级':'已达到最高等级'));
+      styles.forEach((group,i)=>page.append(title(['柜台桌布','窗外光景','店铺挂饰'][i]),
+        row(group.map((s,j)=>btn(s+' · '+(state.decor[i]===j?'使用中':state.owned[i][j]?'换上':
+          level(state)<j?'Lv.'+j:price(costs[j])),()=>{
+          if (!furnish(state,i,j)) return tell(level(state)<j?'升到 Lv.'+j+' 即可购买':'余额不足');
+          save();header();book(tab);
+        },state.decor[i]===j?'primary':'')))));
+    } else if (tab===1) {
+      page.append(title('魔法配方 '+state.recipes.flat().filter(Boolean).length+'/36'),
+        '营业时为甜品加上不同魔法装饰，交付后点亮配方。',
+        box('grid',DESSERTS.map((d,i)=>box('tile',sprite(i),d.zh,box('',d.en),
+          state.unlocked.includes(d.id)?box('',state.recipes[i].map((ok,j)=>ok?charms[j]:'◇').join(' ')):
+          action('解锁 '+price(d.unlockCost),()=>{
+            const result = unlockDessert(state,d.id);
+            if (!result.ok) return tell(result.message);
+            save();header();book(tab);
+          })))));
+    } else if (tab===2) {
+      page.append(title('送上喜欢的装饰，多得一颗心'),
+        box('grid',friends.map((name,i)=>box('tile',sprite(i,'friend'),name+' · 喜欢 '+charms[i],box('hearts',heart(state.hearts[i]))))));
     } else {
-      nextCustomer();
+      page.append(title('我的甜品橱窗 · '+state.gallery.length+'/30'),state.gallery.length?'':'在自由创作或营业中保存你的第一份甜品吧。',
+        box('grid',state.gallery.map((w,i)=>box('tile',picture(w),w.name,btn('移除',()=>{
+          if (confirm('要从作品集移除「'+w.name+'」吗？')) {state.gallery.splice(i,1);save();book(tab)}
+        })))));
     }
-  });
-
-  /* ------------------------------------------------------------------ */
-  /* 初始化                                                              */
-  /* ------------------------------------------------------------------ */
-
-  async function init() {
-    try {
-      const [saved, bank] = await Promise.all([
-        loadGameState(GAME_ID, normalizeBakeryState),
-        loadQuestionBank().catch((error) => {
-          bankError = error;
-          return null;
-        })
-      ]);
-      if (destroyed) return;
-      state = saved;
-      if (bank) {
-        deck = createQuestionDeck(bank, { grade: ctx.settings.grade, editions: ctx.settings.editions });
-        if (deck.total() === 0) bankError = new Error('当前年级暂无题目');
-      }
-    } catch (error) {
-      if (destroyed) return;
-      bankError = error;
-    }
-    if (destroyed) return;
-    ready = true;
-    updateHud();
-    refreshShelf();
-    setPhase('idle');
-    orderEnEl.textContent = 'Two strawberry cakes, please!';
-    drawCustomerPortrait(customerCanvas, CUSTOMERS[0].kind, CUSTOMERS[0].accent);
-    customerNameEl.textContent = `${CUSTOMERS[0].name}客人`;
-    if (bankError) showToast('题库读取失败，烘焙题会跳过，刷新页面再试试', 3400);
   }
+  function display(...kids) {
+    header();
+    stage.replaceChildren(...kids);
+  }
+  function scene(message,...controls) {
+    return box('scene',box('guest',sprite(guest,'friend'),box('tag',friends[guest]+'  '+heart(state.hearts[guest]))),
+      box('bubble',title(message),row(...controls)));
+  }
+  function shelf(free=false) {
+    return box('shelf',DESSERTS.map((d,i)=>state.unlocked.includes(d.id)?
+      btn([sprite(i),d.zh,box('price',fmt(state.hard?d.hardPriceFen:d.price))],()=>{
+        if (!free && order.dessertId!==d.id) return tell('这是 '+d.en+'，再看看订单吧');
+        work = {id:d.id,dots:[],name:d.zh};
+        if (free) decorate(true);
+        else mix();
+      }):null));
+  }
+  function lobby() {
+    guest = sales(state)%friends.length;
+    display(scene(state.hard?'挑战千元找零！':'今天想做什么甜品？',
+      box('mode-picker', [['normal','普通版'],['advanced','高难度版']].map(([key,label])=>
+        el('button',{'aria-pressed':String(modes.selected===key),onclick:()=>switchMode(key)},label)),
+        el('small',{},state.hard?'元、角、分 · 最高 ￥1000元 · 独立存档':'整元找零 · 独立存档')),
 
-  updateHud();
-  refreshShelf();
-  setPhase('idle');
-  orderEnEl.textContent = 'Two strawberry cakes, please!';
-  drawCustomerPortrait(customerCanvas, CUSTOMERS[0].kind, CUSTOMERS[0].accent);
-  customerNameEl.textContent = `${CUSTOMERS[0].name}客人`;
-  init();
-
-  return {
-    destroy() {
-      destroyed = true;
-      if (toastTimer) clearTimeout(toastTimer);
-      if (busyTimer) clearTimeout(busyTimer);
-      for (const timer of shakeTimers.values()) clearTimeout(timer);
-      shakeTimers.clear();
-      quizCard.destroy();
+      action('开始营业',start),btn('自由创作',choose)),
+      box('counter',row('每轮 5 位客人 · 最高营业额 '+fmt(state.bestRevenue),btn('查看食谱',()=>book(1))),
+        row(DESSERTS.map((d,i)=>state.unlocked.includes(d.id)?sprite(i):null))));
+  }
+  function choose() {
+    display(scene('挑一款甜品，随心装饰吧！',btn('返回店铺',lobby)),box('counter',shelf(true)));
+  }
+  function start() {
+    shift = createShift();
+    next();
+  }
+  function speak() {
+    const synth = window.speechSynthesis;
+    const voice = synth?.getVoices().find(v=>v.localService && /^en/i.test(v.lang));
+    if (!voice) return tell('设备暂无可用的离线英语语音');
+    synth.cancel();
+    const line = new SpeechSynthesisUtterance(order.english);
+    line.voice = voice;
+    line.rate = .82;
+    synth.speak(line);
+  }
+  function next() {
+    guest = sales(state)%friends.length;
+    order = createOrder({hard:state.hard,unlocked:state.unlocked});
+    display(scene(order.english,btn('🔊 听订单',speak),btn('翻译',()=>tell(order.zh))),
+      box('counter',row('第 '+(shift.served+1)+'/5 位 · 选出客人要的甜品',btn('结束营业',summary)),shelf()));
+  }
+  function mix() {
+    const flavor = ['🍓 草莓','🍫 巧克力','🌼 香草','🥭 芒果','🍵 抹茶','🫐 蓝莓'][DESSERTS.indexOf(order.dessert)];
+    const ingredients = row();
+    const bowl = box('bowl');
+    const caption = box('','把三种食材加入碗里，再沿着碗边画圈搅拌');
+    let turns = 0, previous;
+    const spoon = el('span',{},'🥄');
+    function stir(delta) {
+      if (ingredients.childElementCount || turns>=Math.PI*4) return;
+      turns+=delta;
+      spoon.style.transform='rotate('+turns+'rad)';
+      caption.textContent='搅拌进度 '+Math.min(100,Math.floor(turns*25/Math.PI))+'%';
+      if (turns>=Math.PI*4) {
+        bowl.replaceChildren('✨');
+        caption.textContent='搅拌完成！';
+        tap.replaceWith(action('倒入模具',portion));
+      }
     }
-  };
+    bowl.onpointerdown = e=>{previous=undefined;bowl.setPointerCapture(e.pointerId)};
+    bowl.onpointermove = e=>{
+      if (!bowl.hasPointerCapture(e.pointerId)) return;
+      const r=bowl.getBoundingClientRect();
+      const x=e.clientX-r.left-r.width/2, y=e.clientY-r.top-r.height/2;
+      if (Math.hypot(x,y)<22) return;
+      const a=Math.atan2(y,x);
+      if (previous!==undefined) stir(Math.acos(Math.cos(a-previous)));
+      previous=a;
+    };
+    const tap = btn('点按搅拌',()=>stir(Math.PI/2));
+    tap.disabled = true;
+    for (const item of ['🥚 鸡蛋','🥛 牛奶',flavor]) {
+      const add = btn(item,()=>{
+        add.remove();
+        bowl.append(item.split(' ')[0]);
+        if (!ingredients.childElementCount) {
+          tap.disabled = false;
+          bowl.append(spoon);
+          caption.textContent='沿碗边画两圈，或点按搅拌';
+        }
+      });
+      ingredients.append(add);
+    }
+    display(box('panel',title('调制'+order.dessert.zh),caption,bowl,ingredients,tap));
+  }
+  function portion() {
+    let count = 0;
+    const tray = box('tray');
+    const pour = action('添加一份',()=>{
+      tray.append(sprite(DESSERTS.indexOf(order.dessert)));
+      count++;
+      if (count===4) pour.disabled=true;
+    });
+    display(box('panel',title(order.english),'按订单数量分装，每个模具装一份。',tray,row(pour,btn('重来',portion),
+      action('送入魔法烤炉',()=>count===order.qty?bake():tell(count<order.qty?'还差一点，再加一份吧':'装多了，重新分装吧')))));
+  }
+  function bake() {
+    const question = deck?.next();
+    if (!question) {tell('暂无可用题目，直接出炉');return decorate(false)}
+    quiz.open({question,kicker:'魔法烤炉',lead:'完成这道题，甜品就能出炉啦！',dismissible:false,
+      continueLabel:'装饰甜品',onDone:({correct})=>{
+        if (destroyed) return;
+        reportQuestionResult(question,correct);
+        recordBakeAnswer(state,correct);
+        shift.answered++;
+        if (correct) shift.correct++;
+        save();decorate(false);
+      }});
+  }
+  function decorate(free) {
+    let icon = charms[0], size = 17, angle = 0, drag;
+    const board = btn('',null,'board');
+    board.setAttribute('aria-label','点击甜品放置装饰');
+    const paint = ()=>board.replaceChildren(picture(work));
+    function point(e) {
+      const r = board.getBoundingClientRect();
+      const clamp = n=>Math.max(10,Math.min(90,n));
+      return {x:clamp(100*(e.clientX-r.left)/r.width),y:clamp(100*(e.clientY-r.top)/r.height)};
+    }
+    board.onpointerdown = e=>{
+      const p = point(e);
+      drag = work.dots.findLast(d=>Math.hypot(d.x-p.x,d.y-p.y)<d.size/2);
+      if (!drag) {
+        if (work.dots.length>=24) return tell('最多放 24 个装饰');
+        drag = {icon,size,angle,...p};
+        work.dots.push(drag);
+      }
+      board.setPointerCapture(e.pointerId);
+      paint();
+    };
+    board.onpointermove = e=>{if (drag) {Object.assign(drag,point(e));paint()}};
+    board.onlostpointercapture = ()=>drag=null;
+    board.onclick = e=>{
+      if (!e.detail && work.dots.length<24) {work.dots.push({icon,size,angle,x:50,y:50});paint()}
+    };
+    const palette = row();
+    const tools = ()=>palette.replaceChildren(...charms.map((c,i)=>btn(c+spells[i],()=>{icon=c;tools()},icon===c?'primary':'')));
+    tools();paint();
+    const name = el('input',{maxlength:20,value:work.name,'aria-label':'作品名称'});
+    const store = btn('收藏作品',()=>{
+      if (state.gallery.length>=30) return tell('作品集满啦，请先移除一件作品');
+      work.name = name.value.trim() || getDessert(work.id).zh;
+      state.gallery.unshift(structuredClone(work));
+      save();tell('已放进作品橱窗');
+    });
+    function resize(delta,turn=0) {
+      const last = work.dots.at(-1);
+      size = Math.max(10,Math.min(30,size+delta));
+      angle = (angle+turn)%360;
+      if (last) Object.assign(last,{size,angle});
+      paint();
+    }
+    display(box('panel',title(free?'自由创作':friends[guest]+'喜欢 '+charms[guest]+' · '+spells[guest]),
+      '选好装饰后，点在甜品上，按住可拖动。',box('editor',board,box('tools',palette,
+        row(btn('缩小',()=>resize(-3)),btn('放大',()=>resize(3)),btn('旋转',()=>resize(0,30)),btn('撤销',()=>{work.dots.pop();paint()})),
+        row(name,store),free?row(btn('重新选款',choose),action('回店铺',lobby)):action('包装收银',checkout)))));
+  }
+  function checkout() {
+    const bills = [];
+    let amount = 0;
+    const cash = title('已找 '+fmt(0));
+    const hint = box('');
+    const update = () => {
+      amount = bills.reduce((sum,n)=>sum+n,0);
+      cash.textContent = '已找 '+fmt(amount);
+      hint.textContent = '';
+    };
+    const denominations = [1,5,10,20,50,100];
+    function add(value) {
+      bills.push(value);
+      update();
+    }
+    function note(n,received=false) {
+      const face = [box('note-value',money(n)),sprite(denominations.indexOf(n),'friend')];
+      const bill = received ? box('note',face) : btn(face,()=>add(costInUnits(state,n)),'note');
+      bill.dataset.value = n;
+      return bill;
+    }
+    display(box('panel register',title('魔法收银台'),row(picture(work),box('',order.zh+' × 单价 '+fmt(order.unitPrice),
+      cash),state.hard ? box('payment',fmt(order.paid),note(100,true),'顾客付款 · '+order.paid/10000+' 张') :
+        box('payment','顾客付款',note(order.paid,true))),
+      state.hard?'点选纸钞和硬币 · 1 元 = 10 角，1 角 = 10 分':'点击纸钞找零，可重复选择',
+      box('drawer',denominations.filter(n=>state.hard || n<100).map(n=>note(n))),
+      state.hard && box('coin-tray',[50,10,5,2,1].map(n=>
+        btn(n>=10?n/10+'角':n+'分',()=>add(n),n>=10?'coin jiao':'coin'))),hint,
+      row(btn('撤回一张',()=>{bills.pop();update()}),btn('清空',()=>{bills.length=0;update()}),action('确认找零',()=>{
+        if (amount!==order.change) {
+          hint.textContent='总价是 '+order.qty+' × '+fmt(order.unitPrice)+' = '+fmt(order.total)+'，'+(amount>order.change?'找多了':'还不够')+'，再试一次吧';
+          return;
+        }
+        const {found} = collect(state,work,guest);
+        recordOrder(state,order);
+        shift.served++;
+        shift.revenue+=order.total;
+        if (shift.served===shift.target) finishShift(state,shift);
+        save();ctx.audio.play('finish');
+        display(scene('谢谢！找零 '+fmt(amount)+' 正好！', '本单收入 '+fmt(order.total)),
+          box('counter',row(picture(work),box('',found.length?'发现配方 · '+found.join('、'):'订单完成',title('今日 '+shift.served+'/5'),
+            shift.served===shift.target?action('营业小结',summary):action('下一位顾客',next)))));
+      }))));
+  }
+  function summary() {
+    display(box('panel',title('营业小结'),title('营业额 '+fmt(shift.revenue)),
+      box('','招待 '+shift.served+' 位 · 答对 '+shift.correct+'/'+shift.answered),
+      row(btn('回店铺',lobby),action('再开一轮',start))));
+  }
+  stage.append(box('panel','正在准备甜品…'));
+  window.speechSynthesis?.getVoices();
+  Promise.all([loadGameState('bakery',loadModes),loadQuestionBank().catch(()=>null)]).then(([saved,bank])=>{
+    if (destroyed) return;
+    modes = saved;
+    state = modes[modes.selected];
+    if (bank) deck = createQuestionDeck(bank,{grade:ctx.settings.grade,editions:ctx.settings.editions});
+    lobby();
+  });
+  return {destroy(){destroyed=true;clearTimeout(timer);quiz.destroy();window.speechSynthesis?.cancel()}};
 }

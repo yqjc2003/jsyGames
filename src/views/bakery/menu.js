@@ -1,6 +1,6 @@
 /**
- * 魔法甜品屋的甜品菜单（6 款，全部由 Canvas 程序化绘制）。
- * price：单价（元）；unlockCost：用金币解锁所需数量，0 表示开局就有。
+ * 魔法甜品屋的甜品菜单（6 款，按 food.png 的两行三列顺序排列）。
+ * price：单价（元）；unlockCost：解锁价格，0 表示开局就有。
  */
 export const DESSERTS = [
   {
@@ -9,6 +9,7 @@ export const DESSERTS = [
     enPlural: 'strawberry cakes',
     zh: '草莓蛋糕',
     price: 12,
+    hardPriceFen: 24987,
     unlockCost: 0,
     kind: 'cake'
   },
@@ -18,6 +19,7 @@ export const DESSERTS = [
     enPlural: 'chocolate cupcakes',
     zh: '巧克力纸杯蛋糕',
     price: 8,
+    hardPriceFen: 8643,
     unlockCost: 0,
     kind: 'cupcake'
   },
@@ -27,6 +29,7 @@ export const DESSERTS = [
     enPlural: 'vanilla puddings',
     zh: '香草布丁',
     price: 9,
+    hardPriceFen: 1258,
     unlockCost: 0,
     kind: 'pudding'
   },
@@ -36,6 +39,7 @@ export const DESSERTS = [
     enPlural: 'mango tarts',
     zh: '芒果挞',
     price: 10,
+    hardPriceFen: 25000,
     unlockCost: 12,
     kind: 'tart'
   },
@@ -45,6 +49,7 @@ export const DESSERTS = [
     enPlural: 'matcha cookies',
     zh: '抹茶曲奇',
     price: 6,
+    hardPriceFen: 3659,
     unlockCost: 16,
     kind: 'cookie'
   },
@@ -54,6 +59,7 @@ export const DESSERTS = [
     enPlural: 'blueberry donuts',
     zh: '蓝莓甜甜圈',
     price: 7,
+    hardPriceFen: 15726,
     unlockCost: 20,
     kind: 'donut'
   }

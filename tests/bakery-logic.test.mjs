@@ -4,8 +4,7 @@ import {
   MIN_QTY,
   MAX_QTY,
   SHIFT_TARGET,
-  TIP_COINS,
-  WRONG_SERVE_COINS,
+  money, loadModes, saveModes,
   buildCheckoutQuestion,
   createBakeryState,
   createOrder,
@@ -18,6 +17,7 @@ import {
 } from '../src/views/bakery/logic.js';
 import { DESSERTS, INITIAL_UNLOCKED, getDessert } from '../src/views/bakery/menu.js';
 import { mulberry32 } from '../src/core/rng.js';
+import { furnish } from '../src/views/bakery/studio.js';
 
 test('甜品屋：初始状态与默认值', () => {
   const state = createBakeryState();
@@ -74,16 +74,16 @@ test('甜品屋：收银找零题 4 个选项互不相同，正确答案位置�
     assert.equal(new Set(question.options).size, 4);
     assert.ok(question.values.every((value) => Number.isInteger(value) && value >= 0));
     assert.equal(question.values[question.answer], order.change);
-    assert.equal(question.options[question.answer], `${order.change} 元`);
+    assert.equal(question.options[question.answer], `￥${order.change}元`);
     assert.ok(question.stem.includes(`${order.qty} 个`));
-    assert.ok(question.stem.includes(`每个 ${order.unitPrice} 元`));
-    assert.ok(question.stem.includes(`付了 ${order.paid} 元`));
-    assert.ok(question.explain.includes(`${order.qty} × ${order.unitPrice} = ${order.total}`));
-    assert.ok(question.explain.includes(`${order.paid} − ${order.total} = ${order.change}`));
+    assert.ok(question.stem.includes(`每个 ￥${order.unitPrice}元`));
+    assert.ok(question.stem.includes(`付了 ￥${order.paid}元`));
+    assert.ok(question.explain.includes(`${order.qty} × ￥${order.unitPrice}元 = ￥${order.total}元`));
+    assert.ok(question.explain.includes(`￥${order.paid}元 − ￥${order.total}元 = ￥${order.change}元`));
   }
 });
 
-test('甜品屋：解锁扣金币，余额不足或重复解锁被拒绝', () => {
+test('甜品屋：解锁扣款，余额不足或重复解锁被拒绝', () => {
   const state = createBakeryState();
   assert.equal(unlockDessert(state, 'mango-tart').reason, 'no-coins');
   state.coins = 20;
@@ -99,31 +99,19 @@ test('甜品屋：解锁扣金币，余额不足或重复解锁被拒绝', () =>
   assert.equal(unlockDessert(state, 'matcha-cookie').shortfall, 8);
 });
 
-test('甜品屋：服务结算（全款/辛苦币/小费/销量）与一轮营业统计', () => {
+test('甜品屋：答题结果不影响订单收入与一轮营业统计', () => {
   const state = createBakeryState();
   const rng = mulberry32(5);
   const order = createOrder({ unlocked: state.unlocked, rng });
 
-  const bakeRight = recordBakeAnswer(state, true);
-  assert.equal(bakeRight.tip, TIP_COINS);
-  assert.equal(state.stats.answered, 1);
-  assert.equal(state.stats.correct, 1);
-
-  const right = recordOrder(state, order, { changeCorrect: true, tip: bakeRight.tip });
-  assert.equal(right.earned, order.total);
-  assert.equal(right.totalGain, order.total + TIP_COINS);
-  assert.equal(state.coins, order.total + TIP_COINS);
-  assert.equal(state.sold[order.dessertId], 1);
-
-  const bakeWrong = recordBakeAnswer(state, false);
-  assert.equal(bakeWrong.tip, 0);
-  assert.equal(state.stats.answered, 2);
-  assert.equal(state.stats.correct, 1);
-
-  const coinsBefore = state.coins;
-  const wrong = recordOrder(state, order, { changeCorrect: false, tip: 0 });
-  assert.equal(wrong.earned, WRONG_SERVE_COINS);
-  assert.equal(state.coins, coinsBefore + WRONG_SERVE_COINS);
+  for (const correct of [true, false]) {
+    const before = state.coins;
+    recordBakeAnswer(state, correct);
+    assert.equal(state.coins, before);
+    recordOrder(state, order);
+    assert.equal(state.coins, before + order.total);
+  }
+  assert.deepEqual(state.stats, { answered: 2, correct: 1 });
   assert.equal(state.sold[order.dessertId], 2);
 
   const shift = createShift();
@@ -168,4 +156,49 @@ test('甜品屋：normalize 能修复损坏数据', () => {
   assert.deepEqual(normalized.sold, { 'mango-tart': 2 });
   assert.equal(normalized.stats.answered, 5);
   assert.equal(normalized.stats.correct, 5);
+});
+
+test('高难度按分计算，支持百元找零和千元整单', () => {
+  const rng = mulberry32(312);
+  const unlocked = DESSERTS.map(d=>d.id);
+  let exact = false, hundreds = false;
+  for (let i=0; i<500; i++) {
+    const order = createOrder({unlocked, hard:true, rng});
+    assert.equal(order.unitPrice, order.dessert.hardPriceFen);
+    assert.equal(order.total, order.unitPrice * order.qty);
+    assert.ok(order.paid <= 100000 && order.change >= 0);
+    assert.equal(order.paid % 10000, 0);
+    assert.equal(order.total + order.change, order.paid);
+    assert.equal(buildCheckoutQuestion(order,rng).correctText,money(order.change,true));
+    if (order.total === 100000 && order.change === 0) exact = true;
+    if (order.change >= 20000) hundreds = true;
+  }
+  assert.ok(exact && hundreds);
+  assert.equal(money(12),'￥12元');
+  assert.equal(money(1258,true),'￥12元5角8分');
+  assert.equal(money(52,true),'￥0元5角2分');
+  assert.equal(money(100000,true),'￥1000元');
+  assert.equal(money(1200,true),'￥12元');
+  assert.equal(money(1250,true),'￥12元5角');
+  assert.equal(money(1208,true),'￥12元0角8分');
+  assert.equal(money(0,true),'￥0元');
+});
+
+test('高难度收支保留角分，普通版旧档不受影响', () => {
+  const modes = loadModes({coins:75,bestRevenue:32});
+  modes.selected = 'advanced';
+  const state = modes.advanced;
+  const order = createOrder({hard:true,unlocked:['strawberry-cake'],rng:()=>0.99});
+  assert.equal(order.change,52);
+  recordOrder(state,order);
+  assert.ok(unlockDessert(state,'mango-tart').ok);
+  assert.ok(furnish(state,0,1));
+  finishShift(state,{revenue:order.total});
+  const saved = loadModes(JSON.parse(JSON.stringify(saveModes(modes))));
+  assert.equal(saved.selected,'advanced');
+  assert.equal(saved.advanced.coins,94748);
+  assert.equal(saved.advanced.bestRevenue,99948);
+  assert.equal(saved.normal.coins,75);
+  assert.equal(saved.normal.bestRevenue,32);
+  assert.deepEqual(saved.normal.unlocked,INITIAL_UNLOCKED);
 });
