@@ -34,16 +34,13 @@ import {
   themeState,
   unlockItem
 } from './logic.js';
-import { STAGE } from './layout.js';
+import { STAGE, LAYER_ORDER, layerOffsetPx } from './layout.js';
 
 const GAME_ID = 'dressup';
 const WALK_DURATION = 2.6;
 const POSE_DURATION = 1.4;
 const RUNWAY_DURATION = WALK_DURATION + POSE_DURATION;
 
-
-/** 舞台正面穿戴部件，实际层级由 actor 的子节点顺序决定 */
-const LAYER_ORDER = ['hair', 'dress', 'headwear', 'accessory'];
 
 const pctX = (px) => `${((px / STAGE.width) * 100).toFixed(3)}%`;
 const pctY = (px) => `${((px / STAGE.height) * 100).toFixed(3)}%`;
@@ -162,7 +159,7 @@ export function mountDressup(root, ctx) {
     });
   }
 
-  const actor = el('div', { class: 'stage-actor' }, layerImgs.hair, layerImgs.dress, layerImgs.headwear, layerImgs.accessory);
+  const actor = el('div', { class: 'stage-actor' }, ...LAYER_ORDER.map(name => layerImgs[name]));
 
   const burstEl = el(
     'div',
@@ -236,7 +233,7 @@ export function mountDressup(root, ctx) {
           const h = image.height * scale;
           brush.drawImage(image, (width - w) / 2, (height - h) / 2, w, h);
         } else {
-          const offset = category === 'hair' || category === 'headwear' ? 2 * width / stageEl.clientWidth : 0;
+          const offset = layerOffsetPx(category) * width / stageEl.clientWidth;
           brush.drawImage(image, fit.x, fit.y + offset, fit.w, fit.h || fit.w * image.height / image.width);
         }
       });
@@ -370,10 +367,11 @@ export function mountDressup(root, ctx) {
   /* 舞台贴图渲染                                                        */
   /* ------------------------------------------------------------------ */
 
-  function fitStyle(fit) {
+  function fitStyle(fit, category) {
     return {
       left: pctX(fit.x),
       top: pctY(fit.y),
+      marginTop: `${layerOffsetPx(category)}px`,
       width: pctX(fit.w),
       height: fit.h ? pctY(fit.h) : 'auto'
     };
@@ -409,7 +407,7 @@ export function mountDressup(root, ctx) {
       const src = `${item.sprite}`;
       if (img.getAttribute('src') !== src) img.src = src;
       img.hidden = false;
-      Object.assign(img.style, fitStyle(item.fit));
+      Object.assign(img.style, fitStyle(item.fit, name));
       img.alt = '';
     }
 

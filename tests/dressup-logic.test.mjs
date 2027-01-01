@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { LAYER_ORDER, layerOffsetPx } from '../src/views/dressup/layout.js';
 import { CATEGORY_IDS, INITIAL_OUTFIT, INITIAL_UNLOCKED, ITEMS, THEMES, getItem, itemsOfCategory } from '../src/views/dressup/items.js';
 import {
   REPEAT_REWARD,
@@ -20,6 +21,14 @@ import {
   themeState,
   unlockItem
 } from '../src/views/dressup/logic.js';
+
+test('dressup layer order places the face over the neck and offsets headwear together', () => {
+  assert.deepEqual(LAYER_ORDER, ['dress', 'hair', 'headwear', 'accessory']);
+  assert.equal(layerOffsetPx('hair'), 4);
+  assert.equal(layerOffsetPx('headwear'), 4);
+  assert.equal(layerOffsetPx('dress'), 0);
+  assert.equal(layerOffsetPx('accessory'), 0);
+});
 
 function cheapestFor(requirement) {
   const candidates = ITEMS.filter(

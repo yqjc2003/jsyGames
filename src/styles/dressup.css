@@ -1645,11 +1645,6 @@ body.dressup-page {
   }
 }
 
-.stage-layer--hair,
-.stage-layer--headwear {
-  margin-top: 2px;
-}
-
 .show-pager {
   display: flex;
   justify-content: space-between;

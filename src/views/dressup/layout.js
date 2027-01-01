@@ -1,6 +1,14 @@
 // 透明 PNG 在 480 × 640 舞台上的位置。发型包含脸，服装包含身体和鞋子。
 export const STAGE = { width: 480, height: 640 };
 
+// Draw the body first so the face overlaps the neck, in preview and export.
+export const LAYER_ORDER = ['dress', 'hair', 'headwear', 'accessory'];
+
+// CSS pixels relative to the preview stage; keep headwear aligned with the face.
+export function layerOffsetPx(category) {
+  return category === 'hair' || category === 'headwear' ? 4 : 0;
+}
+
 export const FIT = {
   'hair-bun': { x: 48, y: 59, w: 370 },
   'hair-long': { x: 83, y: 64, w: 311 },

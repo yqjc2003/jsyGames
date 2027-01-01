@@ -86,7 +86,7 @@ export function mountHome(root, ctx) {
     {
       index: '03',
       name: '魔法花园',
-      desc: '答题浇灌花苗，收集 30 种花，设计自己的花束。',
+      desc: '答题浇灌花苗，设计自己的花束。',
       href: '#/garden'
     },
     {
