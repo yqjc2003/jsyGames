@@ -8,6 +8,7 @@ import {
   saveSettings
 } from './core/storage.js';
 import { mountHome } from './views/home.js';
+import { mountBeads } from './views/beads.js';
 import { mountPet } from './views/pet/view.js';
 import { mountRace } from './views/race/race-view.js';
 import { mountQuiz } from './views/quiz/quiz-view.js';
@@ -43,6 +44,7 @@ const ctx = {
 function parseRoute() {
   const hash = window.location.hash || '#/';
   if (hash === '#/pet') return 'pet';
+  if (hash === '#/beads') return 'beads';
   if (hash === '#/race' || hash.startsWith('#/race?')) return 'race';
   if (hash === '#/quiz' || hash.startsWith('#/quiz?')) return 'quiz';
   if (hash === '#/garden' || hash.startsWith('#/garden?')) return 'garden';
@@ -80,6 +82,7 @@ function render() {
   const route = parseRoute();
   const titles = {
     pet: '芽芽岛 · jsyGames',
+    beads: '彩虹拼豆 · jsyGames',
     home: 'jsyGames',
     race: '森林赛跑 · jsyGames',
     quiz: '老师点名 · jsyGames',
@@ -104,7 +107,8 @@ function render() {
                 ? mountDetective
                 : route === 'dressup'
                   ? mountDressup
-                  : route === 'pet' ? mountPet : mountHome;
+                  : route === 'pet' ? mountPet
+                  : route === 'beads' ? mountBeads : mountHome;
     currentView = mount(root, ctx) || null;
   } catch (error) {
     renderError(error);

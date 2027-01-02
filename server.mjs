@@ -276,7 +276,7 @@ async function handleApi(req, res, pathname) {
         }
         try {
           sendJson(res, 200, await saveGameState(game, body.value, {
-            expectedUpdate: game === 'pet' ? req.headers['x-save-version'] : undefined
+            expectedUpdate: ['pet', 'beads'].includes(game) ? req.headers['x-save-version'] : undefined
           }));
         } catch (error) {
           if (error.code === 'STALE_SAVE') return sendJson(res, 409, { error: error.message });

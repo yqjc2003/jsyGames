@@ -1,4 +1,5 @@
 import { pages } from '../../core/pages.js';
+import { sendOutfit } from '../outfit-transfer.js';
 /**
  * 梦幻换装屋（#/dressup）· 贴图版：
  * 用透明贴图精灵（img + CSS 绝对定位）叠出小仙女：背景 → 发型与脸 → 服装与身体 → 头饰 → 配饰；
@@ -198,17 +199,23 @@ export function mountDressup(root, ctx) {
 
   const showResultEl = el('div', { class: 'show-result', role: 'status', 'aria-live': 'polite', hidden: true });
 
-  const exportButton = el('button', {
-    type: 'button', class: 'dressup-export', disabled: true, onclick: exportOutfit
-  }, '📷 导出穿搭图片');
+  const exportButtons = [
+    ['scene', '📷 导出穿搭图片'],
+    ['transparent', '下载无背景图'],
+    ['beads', '去拼豆']
+  ].map(([mode,label]) => el('button', {
+    type: 'button', class: 'dressup-export', disabled: true,
+    onclick: event => exportOutfit(mode,event.currentTarget,label)
+  },label));
 
-  async function exportOutfit() {
-    if (!ready || destroyed || exportButton.disabled) return;
-    exportButton.disabled = true;
-    exportButton.textContent = '正在生成图片…';
+  async function exportOutfit(mode,button,label) {
+    if (!ready || destroyed || button.disabled) return;
+    exportButtons.forEach(btn => { btn.disabled = true; });
+    button.textContent = '生成中…';
     try {
       // 固定点击时的搭配，避免换装动画、提示和走秀缩放进入图片。
-      const items = ['background', ...LAYER_ORDER].map(key => getItem(state.outfit[key])).filter(item => item?.sprite);
+      const layers = mode === 'scene' ? ['background', ...LAYER_ORDER] : LAYER_ORDER;
+      const items = layers.map(key => getItem(state.outfit[key])).filter(item => item?.sprite);
       const images = await Promise.all(items.map(async item => {
         const image = new Image();
         image.src = item.sprite;
@@ -223,8 +230,10 @@ export function mountDressup(root, ctx) {
       const brush = canvas.getContext('2d');
       brush.scale(3, 3);
       brush.imageSmoothingQuality = 'high';
-      brush.fillStyle = '#fff7fb';
-      brush.fillRect(0, 0, width, height);
+      if (mode === 'scene') {
+        brush.fillStyle = '#fff7fb';
+        brush.fillRect(0, 0, width, height);
+      }
       items.forEach(({ category, fit }, index) => {
         const image = images[index];
         if (category === 'background') {
@@ -239,16 +248,19 @@ export function mountDressup(root, ctx) {
       });
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
       if (destroyed) return;
+      if (!blob) throw new Error('PNG 编码失败');
+      if (mode === 'beads') return sendOutfit(blob);
       const url = URL.createObjectURL(blob);
-      const link = el('a', { href: url, download: '梦幻换装屋-' + items.find(item => item.category === 'dress').name + '.png' });
+      const suffix = mode === 'scene' ? '.png' : '-透明.png';
+      const link = el('a', { href: url, download: '梦幻换装屋-' + items.find(item => item.category === 'dress').name + suffix });
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (error) {
       console.error(error);
       if (!destroyed) showToast('图片生成失败，请稍后再试');
     } finally {
-      exportButton.disabled = false;
-      exportButton.textContent = '📷 导出穿搭图片';
+      exportButtons.forEach(btn => { btn.disabled = false; });
+      button.textContent = label;
     }
   }
 
@@ -256,7 +268,7 @@ export function mountDressup(root, ctx) {
     'section',
     { class: 'stage-panel', 'aria-label': '换装舞台' },
     stageFrame,
-    exportButton,
+    el('div', { class: 'dressup-exports' }, exportButtons),
     showResultEl
   );
 
@@ -986,7 +998,7 @@ export function mountDressup(root, ctx) {
     }
     if (destroyed) return;
     ready = true;
-    exportButton.disabled = false;
+    exportButtons.forEach(btn => { btn.disabled = false; });
     stageLoadingEl.hidden = true;
     const firstIncomplete = THEMES.find((theme) => !state.themes[theme.id]?.completed);
     activeThemeId = firstIncomplete ? firstIncomplete.id : THEMES[0].id;

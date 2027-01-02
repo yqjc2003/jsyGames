@@ -12,6 +12,7 @@ const shapes = [
   '<path d="M29 11L44 8Q50 25 56 8L71 11L88 30L71 43L63 34L86 82Q50 98 14 82L37 34L29 43L12 30Z" fill="#ff9fbf"/><path d="M33 46H67" stroke="#fff" stroke-width="7"/>'
 ];
 shapes.push('<path fill="#81d578" d="M50 40Q10 34 19 12Q49 10 50 32Q54 6 83 9Q85 34 50 40Z"/><path fill="#ffdc75" d="M15 69Q10 33 50 32Q90 33 85 69Q82 94 50 90Q18 94 15 69Z"/>');
+shapes.push('<g fill="#ff98ae"><circle cx="29" cy="29" r="19"/><circle cx="29" cy="29" r="7" fill="white"/></g><circle cx="72" cy="28" r="17" fill="#69dace"/><circle cx="72" cy="28" r="6"/><rect x="17" y="42" width="66" height="49" rx="20" fill="#ffdc75"/>');
 export function sticker(index) {
   const [x, y] = [
     [51, 62],
@@ -20,7 +21,8 @@ export function sticker(index) {
     [50, 67],
     [42, 47],
     [50, 63],
-    [50, 60]
+    [50, 60],
+    [50, 65]
   ][index];
   return (
     'data:image/svg+xml,' +

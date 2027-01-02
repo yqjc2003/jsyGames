@@ -112,6 +112,12 @@ export function mountHome(root, ctx) {
       name: '芽芽岛',
       desc: '孵出一只像素小伙伴，照顾它、陪它玩，发现不同的成长模样。',
       href: '#/pet'
+    },
+    {
+      index: '08',
+      name: '彩虹拼豆',
+      desc: '把照片变成拼豆图纸，选一把彩豆，撒出自己的作品！',
+      href: '#/beads'
     }
   ];
 

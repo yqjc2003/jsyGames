@@ -193,3 +193,12 @@ test('HTTP API：/api/game-state/:game 读写 SQLite 并校验输入', async (t)
     updatedAt: null
   });
 });
+
+test('多张拼豆图纸分别恢复，并拒绝过期相册覆盖', async t => {
+  const dbPath = await tempDb(t);
+  const grid = {w:2,h:1,target:'a1',placed:'a.',color:'1',free:false};
+  const state = {active:1,items:[grid,{...grid,placed:'.1',color:'a'}]};
+  await saveGameState('beads',state,{dbPath,expectedUpdate:'new'});
+  await assert.rejects(saveGameState('beads',{items:[]},{dbPath,expectedUpdate:'new'}),{code:'STALE_SAVE'});
+  assert.deepEqual((await getGameState('beads',{dbPath})).state,state);
+});

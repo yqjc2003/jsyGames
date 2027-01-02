@@ -393,9 +393,16 @@ body.dressup-page {
   100% { opacity: 0; transform: translateY(-30px) scale(1.35) rotate(24deg); }
 }
 
+.dressup-exports {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dressup-exports button:last-child { background: #ffe3a3; color: #713f31; }
 .dressup-export {
   align-self: center;
-  padding: 11px 24px;
+  padding: 10px 12px;
   border: 2px solid white;
   border-radius: 24px;
   background: linear-gradient(115deg, #fff0f7, #eee7ff);
