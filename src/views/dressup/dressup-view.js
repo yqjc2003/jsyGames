@@ -1,5 +1,5 @@
 import { pages } from '../../core/pages.js';
-import { sendOutfit } from '../outfit-transfer.js';
+import { beadSizes, sendOutfit } from '../outfit-transfer.js';
 /**
  * 梦幻换装屋（#/dressup）· 贴图版：
  * 用透明贴图精灵（img + CSS 绝对定位）叠出小仙女：背景 → 发型与脸 → 服装与身体 → 头饰 → 配饰；
@@ -205,10 +205,37 @@ export function mountDressup(root, ctx) {
     ['beads', '去拼豆']
   ].map(([mode,label]) => el('button', {
     type: 'button', class: 'dressup-export', disabled: true,
-    onclick: event => exportOutfit(mode,event.currentTarget,label)
+    onclick: event => {
+      if (mode !== 'beads') return exportOutfit(mode,event.currentTarget,label);
+      sizeForm.elements.namedItem('size').value = String(beadSizes[0][0]);
+      sizeDialog.showModal();
+    }
   },label));
 
-  async function exportOutfit(mode,button,label) {
+  const sizeForm = el('form', {
+    onsubmit: event => {
+      event.preventDefault();
+      const size = Number(new FormData(sizeForm).get('size'));
+      sizeDialog.close();
+      exportOutfit('beads',exportButtons[2],'去拼豆',size);
+    }
+  },
+    el('h2', { id:'outfit-size-title' }, '想拼多大的图？'),
+    el('p', {}, '第一次试试 20 格吧！长边格子越多，衣服越清楚，需要的豆子也越多。'),
+    el('div', { class:'outfit-sizes' }, beadSizes.map(([size,name]) =>
+      el('label', {},
+        el('input', {type:'radio', name:'size', value:String(size)}),
+        el('span', {}, name, el('strong', {}, size+' 格'))
+      )
+    )),
+    el('div', {class:'dressup-exports'},
+      el('button', {class:'dressup-export',type:'button',onclick:()=>sizeDialog.close()}, '继续换装'),
+      el('button', {class:'dressup-export',type:'submit'}, '开始拼豆')
+    )
+  );
+  const sizeDialog = el('dialog', {class:'outfit-size-dialog','aria-labelledby':'outfit-size-title'},sizeForm);
+
+  async function exportOutfit(mode,button,label,size) {
     if (!ready || destroyed || button.disabled) return;
     exportButtons.forEach(btn => { btn.disabled = true; });
     button.textContent = '生成中…';
@@ -249,7 +276,7 @@ export function mountDressup(root, ctx) {
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
       if (destroyed) return;
       if (!blob) throw new Error('PNG 编码失败');
-      if (mode === 'beads') return sendOutfit(blob);
+      if (mode === 'beads') return sendOutfit(blob,size);
       const url = URL.createObjectURL(blob);
       const suffix = mode === 'scene' ? '.png' : '-透明.png';
       const link = el('a', { href: url, download: '梦幻换装屋-' + items.find(item => item.category === 'dress').name + suffix });
@@ -269,6 +296,7 @@ export function mountDressup(root, ctx) {
     { class: 'stage-panel', 'aria-label': '换装舞台' },
     stageFrame,
     el('div', { class: 'dressup-exports' }, exportButtons),
+    sizeDialog,
     showResultEl
   );
 

@@ -1,6 +1,6 @@
 import { fetchJson } from '../core/storage.js';
 import { colors, names, code, colorIndex, makeGrid, nearest, flower, sprinkle, validGrid, beadCount } from './bead-grid.js';
-import { takeOutfit } from './outfit-transfer.js';
+import { beadSizes, takeOutfit } from './outfit-transfer.js';
 
 const url = '/api/game-state/beads';
 let pending = Promise.resolve();
@@ -156,8 +156,9 @@ export function mountBeads(root) {
     <dialog id="gallery"><form method="dialog"><h2>我的作品</h2><button>关闭</button></form><div></div></dialog>
     <dialog id="create"><form method="dialog"><h2>新作品</h2><button>关闭</button></form>
       <p>长边格子越多，照片越清楚，需要拼的豆子也越多。最多可用 256 种颜色。</p>
-      <label>图纸大小<select id="size"><option value="0">自动适配</option><option value="20">简单 · 20 格</option><option value="48">轻松 · 48 格</option><option value="80">清晰 · 80 格</option><option value="128">高清 · 128 格</option><option value="192">精细 · 192 格</option><option value="256">超清 · 256 格</option></select></label>
-      <p>在<a href="#/dressup">梦幻换装屋</a>点「去拼豆」，就能拼 20 格的小仙女。手动上传时，自动适配会为穿搭图选 192 格，普通照片选 128 格。</p>
+      <label>图纸大小<select id="size"><option value="0">自动适配</option>${beadSizes.map(([size,name]) =>
+        `<option value="${size}">${name} · ${size} 格</option>`).join('')}</select></label>
+      <p>在<a href="#/dressup">梦幻换装屋</a>点「去拼豆」可选图纸大小，默认 20 格。手动上传时，自动适配会为穿搭图选 192 格，普通照片选 128 格。</p>
       <p>原照片留在你的设备上。图纸和进度会存到游戏数据库，大家都能看到。</p>
       <input type="file" accept="image/*" hidden><button class="bd-primary" id="pick">选择照片</button>
     </dialog>
@@ -244,7 +245,7 @@ export function mountBeads(root) {
     open(album.active);
     status.textContent = '图纸和进度会自动保存';
     const outfit = takeOutfit();
-    if (outfit) await addImage(outfit,20);
+    if (outfit) await addImage(outfit.blob,outfit.size);
   }
 
   function render() {

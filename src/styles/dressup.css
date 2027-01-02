@@ -413,6 +413,32 @@ body.dressup-page {
 }
 .dressup-export:hover { background: #fbe2f3; }
 .dressup-export:disabled { opacity: .6; cursor: wait; }
+.outfit-size-dialog {
+  width: min(420px, 94vw);
+  padding: 22px;
+  color: #583d78;
+  background: #fff9fc;
+  border: 3px solid white;
+  border-radius: 26px;
+  box-shadow: 0 16px 60px #45265f45;
+}
+.outfit-size-dialog::backdrop { background: #35194e66; }
+.outfit-size-dialog h2 { margin: 0; text-align: center; }
+.outfit-size-dialog p { line-height: 1.6; font-size: 15px; }
+.outfit-sizes { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 20px; }
+.outfit-sizes label { position: relative; cursor: pointer; }
+.outfit-sizes input { position: absolute; opacity: 0; }
+.outfit-sizes span {
+  display: block;
+  padding: 10px 0;
+  text-align: center;
+  background: white;
+  border: 2px solid #eddeff;
+  border-radius: 16px;
+}
+.outfit-sizes strong { display: block; font-size: 18px; }
+.outfit-sizes input:checked + span { background: #ffedb8; border-color: #da8e32; color: #753a17; }
+.outfit-sizes input:focus-visible + span { outline: 3px solid #9467ed; }
 
 .doll-stage.is-runway .stage-actor::before {
   content: '';
