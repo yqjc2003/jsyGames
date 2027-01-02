@@ -18,3 +18,4 @@ data/questions.backup-*.json
 # Local deployment archives
 /jsyGames.zip
 /jsyGames-*.zip
+/jsyGames-UGREEN.tar

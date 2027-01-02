@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node server.mjs",
     "pack:nas": "node scripts/pack-nas.mjs",
+    "deploy:nas": "node scripts/deploy-nas.mjs",
     "db:migrate": "node scripts/migrate-questions.mjs",
     "db:schema": "node scripts/db-schema.mjs",
     "mcp": "node mcp/server.mjs",

@@ -220,6 +220,12 @@ npm test           # 运行全部自动化测试（node:test）
 
 ### 绿联 NAS 默认打包方式
 
+#### 从本机通过 SSH 部署
+
+完成首次配置后，在项目根目录运行 `npm run deploy:nas -- --check` 检查环境，运行 `npm run deploy:nas` 上传、备份并升级。详见[绿联 NAS 部署与恢复手册](docs/nas-deployment.md)，包含 Windows 加密登录、数据库迁移、备份恢复与排错。
+
+#### 手工打包上传
+
 在项目根目录运行 `npm run pack:nas`，生成或替换 `jsyGames-UGREEN.zip`。Windows 和 macOS 使用系统 tar，Linux 需要 zip。上传解压后在绿联 Docker 项目中选择解压目录和 docker-compose.yml。首次启动需有 node:24-alpine 镜像，storage 需允许 UID 1000 写入。
 
 升级时停止容器，备份整个 storage，只替换 app 并启动。保留原有 storage 和自定义端口。打包不包含本地数据库。下方 Dockerfile 构建方式使用不同的数据目录，请勿混用。

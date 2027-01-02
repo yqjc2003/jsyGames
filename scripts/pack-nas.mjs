@@ -4,7 +4,8 @@ import { execFileSync } from 'node:child_process';
 
 const root = path.resolve(import.meta.dirname, '..');
 const stage = fs.mkdtempSync(path.join(root, '.nas-build-'));
-const output = path.join(root, 'jsyGames-UGREEN.zip');
+const sshDeploy = process.argv[2] === '--tar';
+const output = path.join(root, sshDeploy ? 'jsyGames-UGREEN.tar' : 'jsyGames-UGREEN.zip');
 try {
   for (const file of [
     'src', 'lib', 'mcp', 'server.mjs', 'index.html', 'favicon.svg', 'package.json',
@@ -16,11 +17,10 @@ try {
   fs.mkdirSync(path.join(stage, 'storage'));
   fs.writeFileSync(path.join(stage, 'storage/keep.txt'), 'Game saves live here. Keep this directory when upgrading.');
   const entries = ['app', 'storage', 'docker-compose.yml'];
-  const archive = 'release.zip';
+  const archive = sshDeploy ? 'release.tar' : 'release.zip';
   const useTar = process.platform === 'win32' || process.platform === 'darwin';
-  execFileSync(useTar ? 'tar' : 'zip', [
-    ...(useTar ? ['-a', '-cf'] : ['-qr']), archive, ...entries
-  ], { cwd: stage, stdio: 'inherit' });
+  const [command, ...flags] = sshDeploy ? ['tar','-cf'] : useTar ? ['tar','-a','-cf'] : ['zip','-qr'];
+  execFileSync(command, [...flags, archive, ...entries], { cwd: stage, stdio: 'inherit' });
   fs.renameSync(path.join(stage, archive), output);
   console.log(output);
 } finally {

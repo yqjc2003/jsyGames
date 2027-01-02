@@ -1,0 +1,2 @@
+scripts/nas-askpass.sh text eol=lf
+scripts/nas-remote.sh text eol=lf
